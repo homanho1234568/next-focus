@@ -1,5 +1,5 @@
 // Next Focus service worker: offline shell. Real-time data is never cached.
-const CACHE = 'next-focus-v46';
+const CACHE = 'next-focus-v47';
 const SHELL = [
   '.',
   'index.html',

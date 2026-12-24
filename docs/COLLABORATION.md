@@ -123,9 +123,26 @@ product flow, account UI). Rules:
 - Secrets never enter the repo: `.secrets.json` (AUTH_SECRET) is
   gitignored; scan before every push.
 
+## Zone exception — platform modelling takeover (2026-12-24)
+
+GPT hit its data-analysis quota mid-task (platform modelling v46
+patch unfinished, untested) and cannot retry until 2026-12-25 10:50.
+Homan explicitly authorised Muse to take over platform modelling
+for this release. Scope of the exception: `scene.js` platform /
+half-height gate / ceiling-light-trough geometry only (yellow
+safety line, tactile paving, glass reflection sheen, door frames,
+platform edge structure), merged-geometry batches, no extra draw
+calls. GPT zone ownership otherwise unchanged; GPT resumes
+`scene.js` / `tools/` / `tests/` after quota reset and should
+rebase on v47 rather than re-applying the unfinished patch.
+
 ## Current state (2026-12-24)
 
-- Live: v46 — login system (register/login/guest, PBKDF2 password
+- Live: v47 — platform modelling takeover (see exception above):
+  coping/nosing/drainage/expansion joints, directional tactile
+  bars, gate glass sheen + door frames + indicator lamps + queue
+  markings, ceiling light troughs both platforms. Previous:
+  v46 — login system (register/login/guest, PBKDF2 password
   hash, rotating HttpOnly refresh token, rate limit, auth-guarded
   sync of tickets/unlocks/sessions/settings across devices). Social
   login, passkey and email password-reset are not configured and say
