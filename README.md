@@ -11,8 +11,24 @@
   修正，錯誤時指數退避至最多 2 分鐘，請求永不重疊），真車不能暫停，延誤會
   延長行程，完成得 2 車票；
   列車消失/受阻會顯示轉乘或轉經典計時選項，不會假裝到站
-- 帳戶系統（v46）：電郵註冊／登入、訪客登入；登入後車票、解鎖、紀錄、設定經 Worker + D1 跨裝置同步，未登入／訪客只存 localStorage
-- 安全：PBKDF2 密碼雜湊、HttpOnly 輪換 refresh token、登入 rate limit、同步 API auth guard；第三方登入、Passkey、電郵重設密碼尚未設定
+- 帳戶系統（v48）：電郵註冊／登入、訪客登入、Passkey（WebAuthn）註冊／登入、帳戶設定（顯示名稱、第三方綁定、Passkey 管理、登出所有裝置、刪除帳戶）；登入後車票、解鎖、紀錄、設定經 Worker + D1 跨裝置同步，未登入／訪客只存 localStorage
+- 第三方登入：Google／Apple OAuth 後端同介面已備好，填入 credentials 即啟用（見下）；未設定時介面如實講明，唔會假裝登入。電郵重設密碼尚未設定
+- 安全：PBKDF2 密碼雜湊、HttpOnly 輪換 refresh token、登入 rate limit、同步 API auth guard、OAuth state/nonce/PKCE（Google）同 id_token JWKS 驗證、Passkey challenge 一次性過期
+
+## 啟用 Google／Apple 登入（需要 Homan 提供 credentials）
+
+將以下 key 加入本機 `.secrets.json`（gitignored，唔好入 repo），再行
+`python3 worker/deploy.py`，Worker 會自動加做 secret bindings，介面即顯示可用：
+
+- Google（Google Cloud Console 建立 OAuth 2.0 Web client）：
+  `google_client_id`、`google_client_secret`；
+  Authorized redirect URI 填
+  `https://nextfocus.homanho.top/api/auth/oauth/google/callback`
+- Apple（Apple Developer 建立 Services ID + Sign in with Apple key）：
+  `apple_client_id`（Services ID）、`apple_team_id`、`apple_key_id`、
+  `apple_private_key`（.p8 內容）；
+  Return URL 填
+  `https://nextfocus.homanho.top/api/auth/oauth/apple/callback`
 - 三頁流程：開始頁 → 選擇頁（路線/模式/真車/事項/聲音）→ 專注頁（橫向強制：
   manifest orientation landscape，入專注頁請求 fullscreen + orientation lock，
   直向裝置顯示轉機提示）

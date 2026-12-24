@@ -415,3 +415,13 @@ body.account-open { overflow: hidden; }
   border: 1px solid var(--ux-line-2); border-radius: 12px;
   background: var(--ux-surface); color: var(--ux-ink); font: inherit; }
 .auth-email-label { max-width: 320px; margin: 0 auto 14px; }
+
+/* Account settings lists (v48) */
+.settings-list { display: grid; gap: 8px; margin-top: 14px; }
+.settings-list h4 { margin: 6px 0 0; font-size: 14px; }
+.settings-row { display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 10px 12px; border: 1px solid var(--ux-line-2);
+  border-radius: 12px; background: var(--ux-surface); font-size: 13.5px; }
+.settings-row small { display: block; color: #b9d6ea; margin-top: 2px; }
+.settings-row .auth-btn { min-height: 40px; padding: 8px 14px; flex: none; }
+.account-sheet [hidden] { display: none !important; }

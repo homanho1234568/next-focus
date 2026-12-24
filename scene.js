@@ -719,17 +719,8 @@ export function createScene(canvas) {
     const parts = [];
     pushBox(parts, 5.4, 1.15, 64, 4.9, 0.05, 0, 0xb9bfc4);       // slab
     pushBox(parts, 0.45, 0.04, 64, 2.75, 0.65, 0, 0xffc72c);     // yellow safety line
-    pushBox(parts, 0.34, 0.04, 64, 3.18, 0.65, 0, 0xf2f4f6);     // white line
-    pushBox(parts, 0.24, 0.04, 64, 3.55, 0.65, 0xd9a441);        // tactile strip
-    for (let z = -31; z <= 31; z += 1.6) {
-      pushBox(parts, 0.09, 0.03, 0.09, 3.49, 0.68, z, 0xc79434); // tactile dots
-      pushBox(parts, 0.09, 0.03, 0.09, 3.61, 0.68, z, 0xc79434);
-    }
-    pushBox(parts, 0.16, 0.05, 64, 2.28, 0.66, 0, 0xc9cfd3);     // coping
     pushBox(parts, 5.6, 0.18, 58, 5.1, 5.1, 0, 0x39505f);        // canopy
     pushBox(parts, 0.55, 0.07, 58, 4.6, 4.98, 0, 0xfff2cc);      // light trough diffuser
-    pushBox(parts, 0.08, 0.1, 58, 4.28, 5.0, 0, 0x39434b);
-    pushBox(parts, 0.08, 0.1, 58, 4.92, 5.0, 0, 0x39434b);
     for (let z = -27; z <= 27; z += 9)
       pushBox(parts, 0.28, 4.5, 0.28, 7.2, 2.85, z, 0x7d878f);   // pillars
     pushBox(parts, 0.18, 1.5, 8, 5.6, 3.9, -12, 0xffffff);       // sign box
@@ -747,19 +738,9 @@ export function createScene(canvas) {
     const up = [];
     pushBox(up, 3.4, 1.15, 64, 3.9, 0.05, 0, 0xaeb6bc);          // slab
     pushBox(up, 0.45, 0.04, 64, 2.75, 0.65, 0, 0xffc72c);        // yellow safety line
-    pushBox(up, 0.34, 0.04, 64, 3.18, 0.65, 0, 0xf2f4f6);
-    pushBox(up, 0.24, 0.04, 64, 3.55, 0.65, 0xd9a441);           // tactile strip
-    for (let z = -31; z <= 31; z += 1.6) {
-      pushBox(up, 0.09, 0.03, 0.09, 3.49, 0.68, z, 0xc79434);
-      pushBox(up, 0.09, 0.03, 0.09, 3.61, 0.68, z, 0xc79434);
-    }
-    pushBox(up, 0.16, 0.05, 64, 2.28, 0.66, 0, 0x565e64);        // coping
     pushBox(up, 0.25, 6.4, 64, 5.72, 2.6, 0, 0xcfd8dc);          // tiled wall
-    pushBox(up, 0.06, 0.5, 64, 5.58, 1.05, 0, 0x39505f);         // wall band
     pushBox(up, 3.9, 0.2, 64, 3.85, 5.72, 0, 0x8d979e);          // ceiling
     pushBox(up, 0.5, 0.06, 60, 3.9, 5.6, 0, 0xfff2cc);           // light trough diffuser
-    pushBox(up, 0.08, 0.12, 60, 3.6, 5.62, 0, 0x39434b);         // trough rails
-    pushBox(up, 0.08, 0.12, 60, 4.2, 5.62, 0, 0x39434b);
     for (let z = -27; z <= 27; z += 9)
       pushBox(up, 0.34, 5.1, 0.34, 5.25, 3.15, z, 0x7d878f);     // columns
     [-16, 0, 16].forEach(z =>
@@ -1011,26 +992,9 @@ export function createScene(canvas) {
         [0, GATE_TOP_Y - 0.08, cz + 0.54], [0, GATE_TOP_Y - 0.08, cz - 0.54]],
         sign > 0 ? STATION_CELLS.psdDoorBottomL : STATION_CELLS.psdDoorBottomR);
       pushBox(parts, 0.07, 0.09, 1.12, 0, GATE_TOP_Y - 0.04, cz, 0x39434b);
-      pushBox(parts, 0.09, 0.035, 1.12, 0, GATE_TOP_Y + 0.005, cz, 0x9fb2bd); // top rail cap highlight
       pushBox(parts, 0.07, 0.16, 1.12, 0, GATE_BOT_Y + 0.08, cz, 0x59636b);
-      pushBox(parts, 0.1, 0.045, 1.16, 0, GATE_BOT_Y - 0.01, cz, 0x2b3238); // bottom guide channel
-      pushBox(parts, 0.08, 0.12, 1.12, 0, 1.55, cz, 0xffc72c);
-      pushBox(parts, 0.085, 0.07, 1.12, 0, 1.18, cz, 0x46525b); // mid rail / frosted band edge
       pushBox(parts, 0.08, 1.4, 0.09, 0, (GATE_TOP_Y + GATE_BOT_Y) / 2,
         cz + sign * 0.52, 0x39434b); // meeting stile / post edge
-      pushBox(parts, 0.08, 1.4, 0.07, 0, (GATE_TOP_Y + GATE_BOT_Y) / 2,
-        cz - sign * 0.52, 0x46525b); // outer door frame stile
-      // Glass reflection: pale diagonal sheen bands on both faces
-      // (merged vertex-colour geometry, no extra draw call / no
-      // transparent sorting flicker on phone GPUs).
-      [0.048, -0.048].forEach(dx => {
-        pushBox(parts, 0.012, 1.08, 0.17, dx, 1.38, cz - 0.18,
-          0xcfe0ea, 0, 0.52);
-        pushBox(parts, 0.012, 0.92, 0.08, dx, 1.34, cz + 0.22,
-          0xe8f2f8, 0, 0.52);
-      });
-      pushBox(parts, 0.09, 0.07, 0.16, 0, GATE_TOP_Y - 0.16,
-        cz + sign * 0.52, 0x2e9e5b); // door indicator lamp
     }
     const group = new THREE.Group();
     const frame = mergedMesh(parts, vcMat);
@@ -2501,57 +2465,15 @@ export function createScene(canvas) {
       // animated own platform (sliding leaves fill them, synced to
       // train doors) and closed glazed leaves elsewhere.
       const gateRun = (a, b, segS, lat, animated, platDir) => {
+        // Minimal half-height gates (Homan v48: platform too
+        // complex, simplify): plain glazed panels, top rail,
+        // kick plate and posts only. No sheen, frosted band,
+        // warning stripe, mullions, lamps or queue markings.
         const rel = ((segS - stationChainage) % 12 + 12) % 12;
         const doorZone = rel <= 2.2;
         const nSign = lat > OPP_LATERAL_M / 2 ? -1 : 1;
         wallQuad(parts, a, b, lat, lat, 1.95, 2.03, 0x39434b, nSign); // top rail
-        wallQuad(parts, a, b, lat + platDir * 0.05, lat + platDir * 0.05,
-          2.03, 2.07, 0x9fb2bd, nSign);                        // rail cap highlight
         wallQuad(parts, a, b, lat, lat, 0.63, 0.79, 0x59636b, nSign); // kick plate
-        wallQuad(parts, a, b, lat + platDir * 0.035, lat + platDir * 0.035,
-          1.5, 1.6, 0xffc72c, nSign);                          // warning stripe on glass
-        wallQuad(parts, a, b, lat + platDir * 0.035, lat + platDir * 0.035,
-          1.14, 1.21, 0x46525b, nSign);                        // mid rail
-        wallQuad(parts, a, b, lat + platDir * 0.03, lat + platDir * 0.03,
-          0.94, 1.08, 0xb9cbd6, nSign);                        // frosted band
-        ribbon(parts, a, b, lat - 0.16, lat + 0.16, 0.642, 0x2b3238); // guide channel
-        // Glass reflection sheen: diagonal pale bands on the
-        // platform face of fixed / closed leaves (door zones on the
-        // animated platform get sheen from the sliding leaves).
-        if (!animated || !doorZone) {
-          [1.2, 4.6].forEach(off => {
-            const s0 = sampleWorldExt(segS + off);
-            const s1 = sampleWorldExt(segS + off + 1.15);
-            const gl = lat + platDir * 0.045;
-            pushQuadN(parts, [
-              lateralPoint(s0, gl, 0.84), lateralPoint(s1, gl, 0.84),
-              lateralPoint(sampleWorldExt(segS + off + 2.1), gl, 1.92),
-              lateralPoint(sampleWorldExt(segS + off + 0.95), gl, 1.92)],
-              0xd7e6ee, [(-a.hz) * platDir, 0, a.hx * platDir]);
-          });
-        }
-        // Door-zone frame: heavier end posts + indicator lamps +
-        // queue waiting markings on the platform floor.
-        if (doorZone) {
-          [a, b].forEach(smG => {
-            const pp = lateralPoint(smG, lat, 0);
-            pushBox(parts, 0.16, 1.48, 0.2, pp[0], 1.35, pp[2],
-              0x2f383f, Math.atan2(-smG.hx, -smG.hz));
-            const lp = lateralPoint(smG, lat + platDir * 0.1, 0);
-            pushBox(parts, 0.07, 0.09, 0.18, lp[0], 1.92, lp[2],
-              0x2e9e5b, Math.atan2(-smG.hx, -smG.hz));
-          });
-          const q0 = sampleWorldExt(segS + 0.5);
-          const q1 = sampleWorldExt(segS + 2.0);
-          [0.75, 1.95].forEach(d => {
-            pushQuad(parts, [
-              lateralPoint(q0, lat + platDir * d, 0.668),
-              lateralPoint(q1, lat + platDir * d, 0.668),
-              lateralPoint(q1, lat + platDir * (d + 0.14), 0.668),
-              lateralPoint(q0, lat + platDir * (d + 0.14), 0.668)],
-              0xf2f4f6);
-          });
-        }
         if (!doorZone) {
           texQuad(texParts, [
             lateralPoint(a, lat, 0.79), lateralPoint(b, lat, 0.79),
@@ -2567,164 +2489,44 @@ export function createScene(canvas) {
             lateralPoint(midS, lat, 0.79), lateralPoint(b, lat, 0.79),
             lateralPoint(b, lat, 1.95), lateralPoint(midS, lat, 1.95)],
             STATION_CELLS.psdDoorBottomR);
-          ribbon(parts, a, b, lat + 0.08, lat + 0.42, 0.67, 0x2e9e5b);
-        } else {
-          ribbon(parts, a, b, lat + 0.08, lat + 0.42, 0.67, 0x2e9e5b);
         }
         [a, sampleWorldExt(segS + STEP_P / 2)].forEach(smG => {
           const pp = lateralPoint(smG, lat, 0);
           pushBox(parts, 0.09, 1.42, 0.13, pp[0], 1.33, pp[2], 0x39434b,
             Math.atan2(-smG.hx, -smG.hz));                      // posts
         });
-        [2, 6].forEach(off => {                                 // glass mullions
-          const smG = sampleWorldExt(segS + off);
-          const pp = lateralPoint(smG, lat, 0);
-          pushBox(parts, 0.06, 1.16, 0.08, pp[0], 1.37, pp[2],
-            0x46525b, Math.atan2(-smG.hx, -smG.hz));
-        });
       };
 
-      // Platform edge structure + floor markings for one face:
-      // coping stones, nosing, face panel seams, drainage channel
-      // with grate ticks, expansion joints cutting the yellow /
-      // white / tactile bands, directional tactile bars. All merged
-      // into the station parts list (no extra draw calls).
-      const edgeDetail = (a, b, segS, edgeLat, platDir) => {
-        const L = d => edgeLat + platDir * d;
-        ribbon(parts, a, b, L(0), L(0.3), 0.668,
-          under ? 0x565e64 : 0xc9cfd3);                        // coping stones
-        ribbon(parts, a, b, L(0), L(0.07), 0.674, 0x2b3238);   // nosing shadow line
-        ribbon(parts, a, b, L(0.3), L(0.37), 0.66, 0x23272b);  // yellow line border
-        ribbon(parts, a, b, L(1.66), L(1.73), 0.66, 0x23272b);// tactile border
-        wallQuad(parts, a, b, edgeLat, edgeLat, 0.08, 0.17,
-          0x6b757c, -platDir);                                 // face seam band
-        wallQuad(parts, a, b, edgeLat, edgeLat, -0.38, -0.3,
-          0x59636b, -platDir);                                 // lower face band
-        ribbon(parts, a, b, L(2.42), L(2.78), 0.648, 0x2e3439); // drainage channel
-        ribbon(parts, a, b, L(2.56), L(2.64), 0.654, 0x171b1f);
-        for (let off = 0.5; off < STEP_P; off += 1) {          // grate ticks
-          const sm = sampleWorldExt(segS + off);
-          const pp = lateralPoint(sm, L(2.6), 0);
-          pushBox(parts, 0.3, 0.025, 0.07, pp[0], 0.658, pp[2],
-            0x7d878f, Math.atan2(-sm.hx, -sm.hz));
-        }
-        // Expansion joints across edge bands every 4 m.
-        [0.02, 4.02].forEach(off => {
-          const j0 = sampleWorldExt(segS + off);
-          const j1 = sampleWorldExt(segS + off + 0.09);
-          pushQuad(parts, [
-            lateralPoint(j0, L(0), 0.678), lateralPoint(j1, L(0), 0.678),
-            lateralPoint(j1, L(2.1), 0.678),
-            lateralPoint(j0, L(2.1), 0.678)],
-            under ? 0x1d2125 : 0x6b757c);
-        });
-        // Directional tactile guide bars behind the warning strip.
-        ribbon(parts, a, b, L(2.95), L(3.35), 0.652, 0xb98a3e);
-        [3.06, 3.24].forEach(d =>
-          ribbon(parts, a, b, L(d), L(d + 0.07), 0.668, 0xd9a441));
-      };
-      // Ceiling light trough: recessed housing, side rails,
-      // diffuser panel and cross battens over one platform.
+      // Platform floor markings: yellow safety line only
+      // (Homan v48). No tactile strip, white line, coping,
+      // drainage, joints or directional bars.
+      const edgeDetail = () => {};
+      // Ceiling light: one plain diffuser strip only.
       const lightTrough = (a, b, segS, latA, latB, y) => {
-        ribbon(parts, a, b, latA - 0.18, latA, y + 0.03, 0x39434b);
-        ribbon(parts, a, b, latB, latB + 0.18, y + 0.03, 0x39434b);
-        ribbon(parts, a, b, latA, latB, y, 0xfff2cc);         // diffuser
-        ribbon(parts, a, b, (latA + latB) / 2 - 0.05,
-          (latA + latB) / 2 + 0.05, y - 0.012, 0xe8d9ae);      // centre seam
-        [0.05, 4.05].forEach(off => {                          // battens
-          const sm = sampleWorldExt(segS + off);
-          const pp = lateralPoint(sm, (latA + latB) / 2, 0);
-          pushBox(parts, Math.abs(latB - latA) * WORLD_SCALE, 0.05, 0.09,
-            pp[0], y - 0.01, pp[2], 0x59636b,
-            Math.atan2(-sm.hx, -sm.hz));
-        });
+        ribbon(parts, a, b, latA, latB, y, 0xfff2cc);
       };
       for (let s = stationChainage - HALF_LEN; s < stationChainage + HALF_LEN; s += STEP_P) {
         const a = sampleWorldExt(s), b = sampleWorldExt(s + STEP_P);
         const slabFar = slabFarM;
-        const tileTone = Math.round((s - stationChainage) / STEP_P) % 2 === 0;
-        // Platform slab: uniform concrete (the old alternating tones
-        // read as a giant checkerboard); tile scale comes from the
-        // tiled mosaic texture + grout lines below.
-        // Underground floor: dark grey large tiles (Homan reference)
-        // with grid grout; surface platforms stay light concrete.
+        // Clean platform slab; yellow line is the only marking.
         ribbon(parts, a, b, 3.2, slabFar, 0.63,
           under ? 0x40464c : 0xb2b8bd);
-        // Grout line across the platform every segment.
-        const ga = sampleWorldExt(s + 0.18);
-        pushQuad(parts, [lateralPoint(a, 3.2, 0.648),
-          lateralPoint(a, slabFar, 0.648),
-          lateralPoint(ga, slabFar, 0.648),
-          lateralPoint(ga, 3.2, 0.648)], under ? 0x23272b : 0x8f979e);
-        if (under) for (let gl = 5.2; gl < slabFar; gl += 2)
-          ribbon(parts, a, b, gl, gl + 0.07, 0.648, 0x23272b); // grout grid
         wallQuad(parts, a, b, 3.2, 3.2, -0.5, 0.63, 0x8d979e, -1);
-        ribbon(parts, a, b, 3.32, 3.86, 0.655, 0xffc72c); // yellow edge line
-        ribbon(parts, a, b, 3.92, 4.6, 0.66, 0xf2f4f6); // safety line
-        ribbon(parts, a, b, 4.85, 5.3, 0.655, 0xd9a441); // tactile strip
-        // Mosaic platform tiles at real scale: one atlas cell per
-        // 2 m (previously platform_hk edge texture + tactile_map
-        // diagram were stretched over the whole 8 m segment).
-        if (!under) texQuadRepeat(texParts, [
-          lateralPoint(a, 5.3, 0.645), lateralPoint(b, 5.3, 0.645),
-          lateralPoint(b, slabFar, 0.645), lateralPoint(a, slabFar, 0.645)],
-          STATION_CELLS.mosaic, STEP_P, slabFar - 5.3, 2);
-        // Tactile paving: raised dots in two rows on the ochre strip.
-        for (let off = 0.4; off < STEP_P; off += 0.8) {
-          const sm = sampleWorldExt(s + off);
-          [4.96, 5.19].forEach(lat => {
-            const pp = lateralPoint(sm, lat, 0.675);
-            pushBox(parts, 0.11, 0.03, 0.11, pp[0], 0.675, pp[2],
-              0xc79434, Math.atan2(-sm.hx, -sm.hz));
-          });
-        }
-        edgeDetail(a, b, s, 3.2, 1);
+        ribbon(parts, a, b, 3.32, 3.86, 0.655, 0xffc72c); // yellow line only
         // Half-height platform gates at EVERY station type
         // (underground full-height PSD replaced, per Homan).
         gateRun(a, b, s, 3.42, true, 1);
-        if (!under) {
-          // Warning chevron band on the platform face below gates.
-          wallQuad(parts, a, b, 3.18, 3.18, 0.28, 0.52,
-            tileTone ? 0xffc72c : 0x2b2f33, -1);
-        }
         if (under) {
-          // Charcoal panelled station-box wall (reference mood):
-          // dark panels, vertical seams, two cable lines, sparse
-          // cream light strip — not bright mosaic.
+          // Plain charcoal station-box wall.
           wallQuad(parts, a, b, 11.44, 11.44, -0.6, 5.8, 0x2b2f33, -1);
-          wallQuad(parts, a, b, 11.38, 11.38, 1.88, 1.95, 0x111417, -1);
-          wallQuad(parts, a, b, 11.38, 11.38, 2.1, 2.17, 0x111417, -1);
-          wallQuad(parts, a, b, 11.32, 11.32, 0.8, 1.3, 0x39505f, -1);
-          { const sp = lateralPoint(a, 11.4, 0);
-            pushBox(parts, 0.05, 5.2, 0.07, sp[0], 2.6, sp[2], 0x171a1d,
-              Math.atan2(-a.hx, -a.hz)); }
-          if (Math.round((s - stationChainage) / STEP_P) % 3 === 1) {
-            const lp = lateralPoint(a, 11.36, 0);
-            pushBox(parts, 0.06, 0.12, 1.05, lp[0], 2.62, lp[2], 0xfff0d0,
-              Math.atan2(-a.hx, -a.hz));
-          }
           pushQuadN(parts, [
             lateralPoint(a, 3.2, 5.72), lateralPoint(b, 3.2, 5.72),
             lateralPoint(b, 11.44, 5.72), lateralPoint(a, 11.44, 5.72)],
             0x23272b, [0, -1, 0]);
           lightTrough(a, b, s, 7.3, 8.3, 5.64);
-          lightTrough(a, b, s, 4.5, 5.3, 5.64);   // trough over platform edge
-          ribbon(parts, a, b, 9.7, 10.15, 5.6, 0x39434b); // cable tray
-          ribbon(parts, a, b, 9.86, 9.99, 5.56, 0x23272b);
         } else {
           ribbon(parts, a, b, 3.6, slabFar + 0.2, 5.1, 0x39505f); // canopy
-          wallQuad(parts, a, b, 3.6, 3.6, 4.68, 5.1, 0x2e4150, -1); // fascia
-          wallQuad(parts, a, b, 3.62, 3.62, 4.68, 4.78, 0x9fb2bd, -1);
-          [5.2, 10.4, 13.2].forEach(lat =>
-            ribbon(parts, a, b, lat, lat + 0.16, 5.06, 0x2e4150)); // purlins
           lightTrough(a, b, s, 7.6, 8.6, 5.02);
-          lightTrough(a, b, s, 4.5, 5.1, 5.02);
-        }
-        if (under) {
-          texQuad(texParts, [
-            lateralPoint(a, 7.4, 5.58), lateralPoint(b, 7.4, 5.58),
-            lateralPoint(b, 8.4, 5.58), lateralPoint(a, 8.4, 5.58)],
-            STATION_CELLS.lightOn);
         }
       }
       for (let s = stationChainage - 54; s <= stationChainage + 54; s += 18) {
@@ -2924,7 +2726,6 @@ export function createScene(canvas) {
             ribbon(parts, a, b, oLat + 3.2, -3.2, 0.63, 0xb2b8bd);
             ribbon(parts, a, b, oLat + 3.34, oLat + 3.88, 0.655, 0xffc72c);
             ribbon(parts, a, b, -3.88, -3.34, 0.655, 0xffc72c);
-            ribbon(parts, a, b, oLat + 4.4, -4.4, 0.655, 0xd9a441);
             wallQuad(parts, a, b, oLat + 3.2, oLat + 3.2, -0.5, 0.63,
               0x8d979e, 1);
             wallQuad(parts, a, b, -3.2, -3.2, -0.5, 0.63, 0x8d979e, -1);
@@ -2939,12 +2740,7 @@ export function createScene(canvas) {
             // Opposite side platform (mirrored) + half gates.
             ribbon(parts, a, b, oLat - slabFar2, oLat - 3.2, 0.63,
               under ? 0x40464c : 0xaeb6bc);
-            if (under) for (let gl = 5.2; gl < slabFar2; gl += 2)
-              ribbon(parts, a, b, oLat - gl - 0.07, oLat - gl, 0.648,
-                0x23272b);
             ribbon(parts, a, b, oLat - 3.86, oLat - 3.32, 0.655, 0xffc72c);
-            ribbon(parts, a, b, oLat - 4.6, oLat - 3.92, 0.66, 0xf2f4f6);
-            ribbon(parts, a, b, oLat - 5.3, oLat - 4.85, 0.655, 0xd9a441);
             wallQuad(parts, a, b, oLat - 3.2, oLat - 3.2, -0.5, 0.63,
               0x8d979e, 1);
             edgeDetail(a, b, s2, oLat - 3.2, -1);
@@ -2952,22 +2748,16 @@ export function createScene(canvas) {
             if (under) {
               wallQuad(parts, a, b, oLat - 11.44, oLat - 11.44, -0.6, 5.8,
                 0x2b2f33, 1);
-              wallQuad(parts, a, b, oLat - 11.38, oLat - 11.38, 1.88, 1.95,
-                0x111417, 1);
-              wallQuad(parts, a, b, oLat - 11.38, oLat - 11.38, 2.1, 2.17,
-                0x111417, 1);
               pushQuadN(parts, [
                 lateralPoint(a, oLat - 11.44, 5.72),
                 lateralPoint(b, oLat - 11.44, 5.72),
                 lateralPoint(b, oLat - 3.2, 5.72),
                 lateralPoint(a, oLat - 3.2, 5.72)], 0x23272b, [0, -1, 0]);
               lightTrough(a, b, s2, oLat - 8.3, oLat - 7.3, 5.64);
-              lightTrough(a, b, s2, oLat - 5.3, oLat - 4.5, 5.64);
             } else {
               ribbon(parts, a, b, oLat - slabFar2 - 0.2, oLat - 3.6, 5.1,
                 0x39505f);
               lightTrough(a, b, s2, oLat - 8.6, oLat - 7.6, 5.02);
-              lightTrough(a, b, s2, oLat - 5.1, oLat - 4.5, 5.02);
             }
             wallQuad(parts, a, b, oLat - (under ? 11.3 : slabFar2 - 0.1),
               oLat - (under ? 11.3 : slabFar2 - 0.1), 2.9, 3.35,
@@ -3050,9 +2840,6 @@ export function createScene(canvas) {
               rp[2] - sm.hz * Math.sign(off) * 0.85,
               under ? 0x40464c : 0x9aa4ab, rotE,
               Math.sign(off) * 0.32);
-            // End gate / fence panel with warning stripe.
-            pushBox(parts, Math.min(widthU, 2.2), 0.16, 0.1,
-              pp[0], under ? 2.1 : 1.62, pp[2], 0xffc72c, rotE);
           };
           endWall(3.2, slabFar2);
           if (layout === 'island') endWall(OPP_LATERAL_M + 3.2, -3.2);

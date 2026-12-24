@@ -22,8 +22,21 @@ def load_secret():
         print("generated AUTH_SECRET into .secrets.json (gitignored)")
     return data["auth_secret"]
 
+OPTIONAL_SECRETS = {
+    "google_client_id": "GOOGLE_CLIENT_ID",
+    "google_client_secret": "GOOGLE_CLIENT_SECRET",
+    "apple_client_id": "APPLE_CLIENT_ID",
+    "apple_team_id": "APPLE_TEAM_ID",
+    "apple_key_id": "APPLE_KEY_ID",
+    "apple_private_key": "APPLE_PRIVATE_KEY",
+}
+
 def main():
     secret = load_secret()
+    stored = json.load(open(os.path.join(ROOT, ".secrets.json")))
+    extra = [(env_name, stored[key]) for key, env_name in OPTIONAL_SECRETS.items()
+             if stored.get(key)]
+    print("oauth secrets configured:", [name for name, _ in extra] or "none")
     raw = open(os.path.join(ROOT, "worker", "auth-worker.js"), "rb").read()
     payload = base64.b64encode(gzip.compress(raw)).decode()
     print(f"worker: {len(raw)} bytes, gzip {len(gzip.compress(raw))} bytes")
@@ -45,6 +58,7 @@ async () => {
     bindings: [
       {type:'d1', name:'DB', id: db.uuid},
       {type:'secret_text', name:'AUTH_SECRET', text:%s},
+      ...%s.map(([name, text]) => ({type:'secret_text', name, text})),
     ],
   };
   const form = new FormData();
@@ -60,7 +74,7 @@ async () => {
   } catch (e) { routeError = String(e && e.message || e); }
   return {db_name: db.name, uploaded: !!(up && up.success), routeError};
 }
-""" % (json.dumps(payload), json.dumps(secret), ZONE_ID, ZONE_ID)
+""" % (json.dumps(payload), json.dumps(secret), json.dumps(extra), ZONE_ID, ZONE_ID)
     r = subprocess.run(["/opt/hatch/bin/cloudflare", "execute", "--arguments-json",
                         json.dumps({"code": code})], capture_output=True, text=True, timeout=280)
     print(r.stdout[-2000:])

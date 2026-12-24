@@ -135,16 +135,20 @@ platform edge structure), merged-geometry batches, no extra draw
 calls. GPT zone ownership otherwise unchanged; GPT resumes
 `scene.js` / `tools/` / `tests/` after quota reset and should
 rebase on v47 rather than re-applying the unfinished patch.
+Update v48 (Homan: platform too complex, simplify, keep only the
+yellow line): Muse removed the v47 platform detail excess under the
+same exception — clean slab, yellow safety line as the only floor
+marking (no white/tactile/mosaic/grout/drainage/queue markings),
+minimal half-height gates (plain glass, top rail, kick plate, posts),
+single plain ceiling light strip. GPT should rebase on v48.
 
 ## Current state (2026-12-24)
 
-- Live: v47 — platform modelling takeover (see exception above):
-  coping/nosing/drainage/expansion joints, directional tactile
-  bars, gate glass sheen + door frames + indicator lamps + queue
-  markings, ceiling light troughs both platforms. Previous:
-  v46 — login system (register/login/guest, PBKDF2 password
-  hash, rotating HttpOnly refresh token, rate limit, auth-guarded
-  sync of tickets/unlocks/sessions/settings across devices). Social
-  login, passkey and email password-reset are not configured and say
-  so in the UI.
+- Live: v48 — platform simplified (yellow line only, minimal gates)
+  + Google/Apple OAuth backend/UI ready (activates when credentials
+  are added to .secrets.json; currently not configured, UI says so),
+  real WebAuthn passkey register/login, account settings (display
+  name, linked accounts, passkey list/delete, logout all devices,
+  delete account). Previous: v47 platform detail (reverted in v48),
+  v46 login system. Email password-reset still not configured.
 - GPT modelling handover: `docs/HANDOVER-MODELLING.md`.

@@ -1,8 +1,8 @@
-// Next Focus account sheet (v46): real accounts via worker/auth-worker.js
+// Next Focus account sheet (v48): real accounts via worker/auth-worker.js
 // (Worker + D1). Access token lives in memory only; the rotating
 // refresh token is an HttpOnly cookie. Login syncs tickets, unlocks,
-// sessions and settings across devices. Social sign-in and passkey
-// are not configured and say so honestly.
+// sessions and settings across devices. Google/Apple OAuth activates
+// only when the Worker has credentials; passkeys are real WebAuthn.
 // UI elements ported from Lucian UX/UI Prompt #402-#408 (MIT, see the
 // per-element comments below and in account.css / index.html).
 (function () {
@@ -152,6 +152,107 @@
     toastTimer = setTimeout(function () { el.hidden = true; }, 4500);
   }
 
+  // ---------- providers / passkey helpers (v48) ----------
+  var providers = { google: false, apple: false, passkey: true };
+  function b64urlToBuf(v) {
+    var b64 = String(v).replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var bin = atob(b64), buf = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    return buf.buffer;
+  }
+  function bufToB64url(buf) {
+    var bytes = new Uint8Array(buf), bin = '';
+    bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_')
+      .replace(/=+$/, '');
+  }
+  function passkeySupported() {
+    return !!(window.isSecureContext && window.PublicKeyCredential &&
+      navigator.credentials && navigator.credentials.create);
+  }
+  function registerPasskey(statusEl) {
+    function say(t) { if (statusEl) statusEl.textContent = t; }
+    if (!accessToken) { say('請先登入，先可以加入 Passkey。'); return Promise.resolve(false); }
+    if (!passkeySupported()) {
+      say('呢部裝置／瀏覽器唔支援 WebAuthn，冇建立 passkey。');
+      return Promise.resolve(false);
+    }
+    say('準備加入 Passkey，請跟裝置提示驗證…');
+    return api('/api/auth/passkey/register/options',
+      { method: 'POST', body: {} }).then(function (res) {
+      if (!res.ok) throw new Error(res.message || '拎唔到註冊選項');
+      var o = res.options;
+      o.challenge = b64urlToBuf(o.challenge);
+      o.user.id = b64urlToBuf(o.user.id);
+      (o.excludeCredentials || []).forEach(function (c) {
+        c.id = b64urlToBuf(c.id);
+      });
+      return navigator.credentials.create({ publicKey: o });
+    }).then(function (cred) {
+      return api('/api/auth/passkey/register/verify', { method: 'POST',
+        body: {
+          id: cred.id,
+          clientDataJSON: bufToB64url(cred.response.clientDataJSON),
+          attestationObject: bufToB64url(cred.response.attestationObject),
+          transports: cred.response.getTransports ?
+            cred.response.getTransports() : [],
+          name: 'Passkey · ' + (navigator.platform || '裝置')
+        } });
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.message || '註冊失敗');
+      say('Passkey 已加入，之後可以用指紋／面容登入。');
+      toast('Passkey 已加入。');
+      if (window.__loadSettings) window.__loadSettings();
+      return true;
+    }).catch(function (e) {
+      say(e && e.name === 'NotAllowedError' ?
+        '已取消或裝置未完成驗證，冇建立 passkey。' :
+        'Passkey 註冊失敗：' + (e.message || e) + '，請再試。');
+      return false;
+    });
+  }
+  function loginPasskey(statusEl) {
+    function say(t) { if (statusEl) statusEl.textContent = t; }
+    if (!passkeySupported()) {
+      say('呢部裝置／瀏覽器唔支援 WebAuthn，請用電郵登入。');
+      return Promise.resolve(false);
+    }
+    say('準備 Passkey 登入，請跟裝置提示驗證…');
+    var emailEl = emailInput403;
+    return api('/api/auth/passkey/login/options', { method: 'POST',
+      body: { email: emailEl ? emailEl.value.trim() : '' } })
+    .then(function (res) {
+      if (!res.ok) throw new Error(res.message || '拎唔到登入選項');
+      var o = res.options;
+      o.challenge = b64urlToBuf(o.challenge);
+      (o.allowCredentials || []).forEach(function (c) {
+        c.id = b64urlToBuf(c.id);
+      });
+      return navigator.credentials.get({ publicKey: o });
+    }).then(function (cred) {
+      return api('/api/auth/passkey/login/verify', { method: 'POST',
+        body: {
+          id: cred.id,
+          clientDataJSON: bufToB64url(cred.response.clientDataJSON),
+          authenticatorData: bufToB64url(cred.response.authenticatorData),
+          signature: bufToB64url(cred.response.signature)
+        } });
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.message || '登入失敗');
+      accessToken = res.accessToken; authUser = res.user;
+      if (authUser.email) saveProfile(authUser.email);
+      say('Passkey 登入成功，同步緊你嘅資料…');
+      afterAuth(true);
+      return true;
+    }).catch(function (e) {
+      say(e && e.name === 'NotAllowedError' ?
+        '已取消或裝置未完成驗證，未登入。' :
+        'Passkey 登入失敗：' + (e.message || e));
+      return false;
+    });
+  }
+
   // ---------- sheet shell ----------
   var overlay = document.getElementById('accountOverlay');
   var sheet = overlay.querySelector('.account-sheet');
@@ -191,7 +292,7 @@
     var guestBtn = document.getElementById('guestBtn');
     var changeForm = document.getElementById('changePwForm');
     if (authUser && !authUser.guest) {
-      if (name) name.textContent = authUser.email;
+      if (name) name.textContent = authUser.displayName || authUser.email;
       if (sub) sub.textContent = '已登入 · 跨裝置同步';
       setAuthStatus('已登入：' + authUser.email + '。車票、解鎖、紀錄同設定會自動同步。');
       if (logoutBtn) logoutBtn.hidden = false;
@@ -212,6 +313,10 @@
       if (guestBtn) guestBtn.hidden = false;
       if (changeForm) changeForm.hidden = true;
     }
+    var pkText = document.getElementById('passkeyBtnText');
+    if (pkText) pkText.textContent = (authUser && !authUser.guest) ?
+      '加入 Passkey' : '用 Passkey 登入';
+    if (window.__acctChrome) window.__acctChrome(authUser);
     return authUser;
   }
 
@@ -355,8 +460,9 @@
   })();
 
   // Lucian UX/UI Prompt #402 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#402
-  // Social sign-in buttons: not configured. The fold/spinner motion is
-  // kept, but the end state says 未提供 instead of claiming a connection.
+  // Social sign-in buttons: Google/Apple redirect to real OAuth when
+  // the Worker reports credentials configured; otherwise the end state
+  // honestly says 未提供. Kakao/NAVER are not offered.
   (function () {
     var root = document.querySelector('.u402');
     if (!root) return;
@@ -374,6 +480,13 @@
       b.addEventListener('click', function () {
         if (st.classList.contains('is-pick')) return;
         var name = b.getAttribute('data-n');
+        var provider = b.getAttribute('data-provider');
+        if (provider && providers[provider]) {
+          live.textContent = '去緊 ' + name + ' 登入…';
+          toast('去緊 ' + name + ' 登入…');
+          location.href = '/api/auth/oauth/' + provider + '/start';
+          return;
+        }
         var mid = (st.offsetHeight - b.offsetHeight) / 2, top = b.offsetTop - st.offsetTop;
         st.classList.add('is-pick');
         bs.forEach(function (o, k) {
@@ -389,7 +502,7 @@
           b.classList.remove('is-busy'); b.removeAttribute('aria-busy');
           b.classList.add('is-ok');
           live.textContent = name + ' 登入未提供';
-          toast(name + ' 登入尚未設定，請用電郵帳戶或訪客登入。');
+          toast(provider ? name + ' 登入尚未設定（欠 OAuth credentials），請用電郵、Passkey 或訪客登入。' : name + ' 登入未提供，請用電郵、Passkey 或訪客登入。');
           setTimeout(function () {
             b.classList.remove('is-ok', 'is-pick');
             bs.forEach(function (o, k) {
@@ -411,8 +524,7 @@
   })();
 
   // Lucian UX/UI Prompt #407 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#407
-  // Passkey button: runs the scan animation while honestly checking
-  // WebAuthn availability. No credential is created, nobody signs in.
+  // Passkey button: real WebAuthn register (signed in) or login.
   (function () {
     var root = document.querySelector('.u407');
     if (!root) return;
@@ -431,49 +543,19 @@
     window.__acctPlacePasskey = place;
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
 
-    function checkSupport() {
-      if (!window.isSecureContext) {
-        return Promise.resolve('呢個頁面唔係安全連接（HTTPS），瀏覽器唔會提供 WebAuthn，冇建立任何 passkey。');
-      }
-      if (!window.PublicKeyCredential) {
-        return Promise.resolve('呢部裝置／瀏覽器唔支援 WebAuthn，冇建立任何 passkey。');
-      }
-      var fn = PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable;
-      if (typeof fn !== 'function') {
-        return Promise.resolve('瀏覽器有 WebAuthn，但查唔到平台驗證器；Passkey 登入尚未設定，冇建立 passkey。');
-      }
-      return Promise.race([
-        fn.call(PublicKeyCredential),
-        new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 2500); })
-      ]).then(function (available) {
-        if (available === true) {
-          return '呢部裝置支援平台驗證器（例如指紋／面容），但 Passkey 登入尚未設定，冇建立 passkey，亦冇登入。';
-        }
-        if (available === false) {
-          return '呢部裝置未有可用嘅平台驗證器，冇建立任何 passkey。';
-        }
-        return '查唔到平台驗證器狀態，冇建立任何 passkey。';
-      }).catch(function () {
-        return '檢查 WebAuthn 時出錯，冇建立任何 passkey。';
-      });
-    }
-
     b.addEventListener('click', function () {
       if (root.classList.contains('is-scan')) return;
       place();
       root.classList.add('is-scan'); b.setAttribute('aria-busy', 'true');
-      live.textContent = '檢查緊 Passkey 支援';
-      if (status) status.textContent = '檢查緊呢部裝置嘅 WebAuthn 支援…';
-      var started = Date.now();
-      checkSupport().then(function (text) {
-        var wait = Math.max(0, (rm ? 400 : 1500) - (Date.now() - started));
-        setTimeout(function () {
-          root.classList.remove('is-scan');
-          b.removeAttribute('aria-busy');
-          live.textContent = text;
-          if (status) status.textContent = text;
-        }, wait);
-      });
+      var done = function () {
+        root.classList.remove('is-scan');
+        b.removeAttribute('aria-busy');
+      };
+      var work = (authUser && !authUser.guest) ?
+        registerPasskey(status) : loginPasskey(status);
+      work.then(done, done);
+      live.textContent = (authUser && !authUser.guest) ?
+        '加入 Passkey' : 'Passkey 登入';
     });
   })();
 
@@ -566,135 +648,6 @@
       });
     });
     sync();
-  })();
-
-  // Lucian UX/UI Prompt #406 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#406
-  // Six-box code input as a local PIN confirmation demo: enter a demo
-  // PIN, enter it again to confirm. Held in memory only, never stored.
-  (function () {
-    var root = document.querySelector('.u406');
-    if (!root) return;
-    var row = root.querySelector('.u406-row'), live = root.querySelector('.u406-live');
-    var status = document.getElementById('pinStatus');
-    var vals = ['', '', '', '', '', ''], busy = false, pendingPin = null;
-    var bs = [], ins = [], gs = [];
-    for (var k = 0; k < 6; k++) {
-      var b = document.createElement('div');
-      b.className = 'u406-b'; b.style.setProperty('--i', k);
-      b.style.setProperty('--mx', ((2.5 - k) * 50) + 'px');
-      b.style.setProperty('--d', Math.abs(2.5 - k) * 2);
-      b.innerHTML = '<input class="u406-in" inputmode="numeric" pattern="[0-9]*" ' +
-        'autocomplete="off"><span class="u406-g" aria-hidden="true"></span>';
-      b.querySelector('input').setAttribute('aria-label', '示範 PIN 第 ' + (k + 1) + ' 位');
-      row.appendChild(b);
-      bs.push(b); ins.push(b.querySelector('input')); gs.push(b.querySelector('.u406-g'));
-    }
-    function say(text) {
-      live.textContent = text;
-      if (status) status.textContent = text;
-    }
-    function render(popAt) {
-      ins.forEach(function (d, j) {
-        d.value = vals[j];
-        bs[j].classList.toggle('is-fill', !!vals[j]);
-        if (gs[j].textContent !== vals[j]) {
-          gs[j].textContent = vals[j];
-          if (vals[j] && popAt && popAt.indexOf(j) >= 0) {
-            gs[j].classList.remove('is-pop'); void gs[j].offsetWidth;
-            gs[j].classList.add('is-pop');
-          }
-        }
-      });
-    }
-    function cur(j) {
-      bs.forEach(function (b, n) { b.classList.toggle('is-cur', n === j); });
-      if (j >= 0 && ins[j]) ins[j].focus({ preventScroll: true });
-    }
-    function fill(i, text) {
-      var ds = String(text).replace(/\D/g, '').split('');
-      if (!ds.length) return;
-      if (ds.length >= 6) i = 0;
-      var changed = [];
-      ds.forEach(function (c, j) {
-        if (i + j < 6) { vals[i + j] = c; changed.push(i + j); }
-      });
-      row.classList.remove('is-err');
-      render(changed);
-      var next = vals.indexOf('');
-      if (next < 0) { cur(-1); ins[5].blur(); check(); }
-      else cur(Math.max(next, Math.min(5, i + ds.length)));
-    }
-    function resetBoxes(focusFirst) {
-      vals = ['', '', '', '', '', ''];
-      render();
-      row.classList.remove('is-err', 'is-merge');
-      busy = false;
-      if (focusFirst) cur(0);
-    }
-    function check() {
-      busy = true; row.classList.add('is-busy');
-      var code = vals.join('');
-      setTimeout(function () {
-        row.classList.remove('is-busy');
-        if (pendingPin === null) {
-          pendingPin = code;
-          resetBoxes(true);
-          say('再輸入一次，確認示範 PIN（唔會儲存）。');
-          return;
-        }
-        if (code === pendingPin) {
-          pendingPin = null;
-          row.classList.add('is-merge');
-          say('示範 PIN 確認完成，冇儲存任何 PIN。');
-          setTimeout(function () {
-            resetBoxes(false);
-            say('先輸入 6 位示範 PIN。');
-          }, rm ? 1200 : 2200);
-          return;
-        }
-        pendingPin = null;
-        row.classList.add('is-err');
-        row.classList.remove('is-shake'); void row.offsetWidth;
-        row.classList.add('is-shake');
-        say('兩次輸入唔一致，示範重新開始，冇儲存任何 PIN。');
-        setTimeout(function () { resetBoxes(true); }, rm ? 300 : 700);
-      }, rm ? 200 : 700);
-    }
-    ins.forEach(function (d, i) {
-      d.addEventListener('focus', function () {
-        bs.forEach(function (b, n) { b.classList.toggle('is-cur', n === i); });
-      });
-      d.addEventListener('blur', function () { bs[i].classList.remove('is-cur'); });
-      d.addEventListener('pointerdown', function () {
-        if (!busy) bs.forEach(function (b, n) { b.classList.toggle('is-cur', n === i); });
-      });
-      d.addEventListener('input', function () {
-        if (busy) { render(); return; }
-        var v = d.value.replace(/\D/g, ''), old = vals[i];
-        if (!v) { vals[i] = ''; render(); return; }
-        var add = v;
-        if (old && v.length > 1) {
-          add = v.indexOf(old) === 0 ? v.slice(old.length)
-            : v.slice(0, v.length - old.length) || v;
-        }
-        fill(i, add);
-      });
-      d.addEventListener('paste', function (e) {
-        var t = e.clipboardData && e.clipboardData.getData('text');
-        if (!t) return;
-        e.preventDefault();
-        if (!busy) fill(i, t);
-      });
-      d.addEventListener('keydown', function (e) {
-        if (busy) return;
-        if (e.key === 'Backspace') {
-          e.preventDefault();
-          if (vals[i]) { vals[i] = ''; render(); cur(i); }
-          else if (i > 0) { vals[i - 1] = ''; render(); cur(i - 1); }
-        } else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); cur(i - 1); }
-        else if (e.key === 'ArrowRight' && i < 5) { e.preventDefault(); cur(i + 1); }
-      });
-    });
   })();
 
   // Lucian UX/UI Prompt #405 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#405
@@ -846,6 +799,200 @@
       });
     });
   })();
+
+  // ---------- account settings + providers (v48) ----------
+  (function () {
+    var statusEl = document.getElementById('settingsStatus');
+    var profileForm = document.getElementById('profileForm');
+    var nameInput = document.getElementById('displayNameInput');
+    var linkedEl = document.getElementById('linkedAccounts');
+    var keysEl = document.getElementById('passkeyList');
+    var actionsEl = document.getElementById('settingsActions');
+    var deleteForm = document.getElementById('deleteAccountForm');
+    function say(t) { if (statusEl) statusEl.textContent = t; }
+    function fmtDate(sec) {
+      return sec ? new Date(sec * 1000).toLocaleDateString('zh-HK') : '';
+    }
+    function renderSettings(data) {
+      if (nameInput) nameInput.value =
+        (data.user && data.user.displayName) || '';
+      var ids = data.identities || [];
+      var html = '<div class="settings-list"><h4>第三方綁定</h4>';
+      ['google', 'apple'].forEach(function (prov) {
+        var linked = ids.find(function (i) { return i.provider === prov; });
+        var label = prov === 'google' ? 'Google' : 'Apple';
+        html += '<div class="settings-row"><span>' + label +
+          (linked ? '<small>已綁定 ' + (linked.email || '') + '</small>'
+            : '<small>' + (providers[prov] ? '未綁定，登出後用 ' + label +
+                ' 登入同一電郵即自動綁定' : '尚未設定 OAuth credentials') +
+              '</small>') + '</span>' +
+          (linked ? '<button type="button" class="auth-btn danger" ' +
+            'data-unlink="' + prov + '">解除綁定</button>' : '') + '</div>';
+      });
+      html += '</div>';
+      if (linkedEl) linkedEl.innerHTML = html;
+      var keys = data.passkeys || [];
+      var kh = '<div class="settings-list"><h4>Passkey</h4>';
+      if (!keys.length)
+        kh += '<div class="settings-row"><span>未有 Passkey<small>撳「加入 Passkey」用指紋／面容登入</small></span></div>';
+      keys.forEach(function (k) {
+        kh += '<div class="settings-row"><span>' + k.name +
+          '<small>建立於 ' + fmtDate(k.createdAt) +
+          (k.lastUsedAt ? ' · 最近使用 ' + fmtDate(k.lastUsedAt) : '') +
+          '</small></span><button type="button" class="auth-btn danger" ' +
+          'data-delkey="' + k.id + '">刪除</button></div>';
+      });
+      kh += '</div>';
+      if (keysEl) keysEl.innerHTML = kh;
+    }
+    function loadSettings() {
+      if (!accessToken) return;
+      api('/api/auth/settings').then(function (res) {
+        if (!res.ok) { say(res.message || '拎唔到設定。'); return; }
+        providers = res.providers || providers;
+        renderSettings(res);
+        say('已登入：' + res.user.email +
+          (res.user.hasPassword ? '' : '（未設定密碼，可以喺上面設定）'));
+      }).catch(function () { say('連唔到伺服器，設定未載入。'); });
+    }
+    window.__loadSettings = loadSettings;
+    window.__acctChrome = function (user) {
+      var signedIn = !!(user && !user.guest);
+      if (profileForm) profileForm.hidden = !signedIn;
+      if (actionsEl) actionsEl.hidden = !signedIn;
+      if (deleteForm) deleteForm.hidden = !signedIn;
+      var pwLabel = document.getElementById('deletePwLabel');
+      var cfLabel = document.getElementById('deleteConfirmLabel');
+      if (pwLabel) pwLabel.hidden = signedIn && user.hasPassword === false;
+      if (cfLabel) cfLabel.hidden = !(signedIn && user.hasPassword === false);
+      var curPw = document.getElementById('curPw');
+      if (curPw && curPw.parentElement)
+        curPw.parentElement.hidden = signedIn && user.hasPassword === false;
+      if (!signedIn) {
+        say(user && user.guest ?
+          '訪客模式冇帳戶設定，註冊或登入後先可以管理。' :
+          '登入後可以改顯示名稱、管理第三方綁定同 Passkey。');
+        if (linkedEl) linkedEl.innerHTML = '';
+        if (keysEl) keysEl.innerHTML = '';
+      } else {
+        loadSettings();
+      }
+    };
+    if (profileForm) profileForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      say('儲存緊顯示名稱…');
+      api('/api/auth/settings/profile', { method: 'POST',
+        body: { displayName: nameInput.value.trim() } }).then(function (res) {
+        if (!res.ok) { say(res.message || '儲存失敗，請再試。'); return; }
+        if (authUser) authUser.displayName = res.displayName;
+        syncProfileChrome();
+        say('顯示名稱已儲存。');
+      }).catch(function () { say('連唔到伺服器，請檢查網絡後再試。'); });
+    });
+    var addBtn = document.getElementById('addPasskeyBtn');
+    if (addBtn) addBtn.addEventListener('click', function () {
+      addBtn.disabled = true;
+      registerPasskey(statusEl).then(function () { addBtn.disabled = false; });
+    });
+    var allBtn = document.getElementById('logoutAllBtn');
+    if (allBtn) allBtn.addEventListener('click', function () {
+      allBtn.disabled = true;
+      say('登出緊所有裝置…');
+      api('/api/auth/logout-all', { method: 'POST', body: {} })
+        .then(function (res) {
+          allBtn.disabled = false;
+          if (!res.ok) { say(res.message || '操作失敗，請再試。'); return; }
+          accessToken = res.accessToken; authUser = res.user;
+          syncProfileChrome();
+          say('其他裝置已登出，呢部裝置保持登入。');
+        }).catch(function () {
+          allBtn.disabled = false;
+          say('連唔到伺服器，請檢查網絡後再試。');
+        });
+    });
+    document.addEventListener('click', function (e) {
+      var unlink = e.target.closest && e.target.closest('[data-unlink]');
+      var delkey = e.target.closest && e.target.closest('[data-delkey]');
+      if (unlink) {
+        unlink.disabled = true;
+        api('/api/auth/identity/' + unlink.getAttribute('data-unlink'),
+          { method: 'DELETE' }).then(function (res) {
+          if (!res.ok) { say(res.message || '解除綁定失敗。'); unlink.disabled = false; return; }
+          say('已解除綁定。'); loadSettings();
+        }).catch(function () { say('連唔到伺服器，請再試。'); unlink.disabled = false; });
+      }
+      if (delkey) {
+        delkey.disabled = true;
+        api('/api/auth/passkey/' + delkey.getAttribute('data-delkey'),
+          { method: 'DELETE' }).then(function (res) {
+          if (!res.ok) { say(res.message || '刪除 Passkey 失敗。'); delkey.disabled = false; return; }
+          say('Passkey 已刪除。'); loadSettings();
+        }).catch(function () { say('連唔到伺服器，請再試。'); delkey.disabled = false; });
+      }
+    });
+    if (deleteForm) deleteForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var dStatus = document.getElementById('deleteStatus');
+      var body = {};
+      if (authUser && authUser.hasPassword === false) {
+        body.confirm = document.getElementById('deleteConfirm').value.trim();
+        if (body.confirm !== 'DELETE') {
+          dStatus.textContent = '請輸入 DELETE 確認。'; return;
+        }
+      } else {
+        body.password = document.getElementById('deletePw').value;
+        if (!body.password) { dStatus.textContent = '請輸入密碼確認。'; return; }
+      }
+      dStatus.textContent = '刪除緊帳戶…';
+      api('/api/auth/account', { method: 'DELETE', body: body })
+        .then(function (res) {
+          if (!res.ok) {
+            dStatus.textContent = res.message || '刪除失敗，帳戶未刪除。';
+            return;
+          }
+          accessToken = null; authUser = null; syncVersion = 0;
+          clearProfile(); syncProfileChrome();
+          dStatus.textContent = '帳戶已刪除。';
+          toast('帳戶已刪除。');
+        }).catch(function () {
+          dStatus.textContent = '連唔到伺服器，帳戶未刪除。';
+        });
+    });
+    // Provider availability + OAuth return handling.
+    if (!TEST_MODE) {
+      api('/api/auth/providers').then(function (res) {
+        if (!res.ok) return;
+        providers = res.providers || providers;
+        var st = document.getElementById('oauthStatus');
+        var ready = [];
+        if (providers.google) ready.push('Google');
+        if (providers.apple) ready.push('Apple');
+        if (st) st.textContent = ready.length ?
+          ready.join('、') + ' 登入可用；Kakao／NAVER 未提供。' :
+          'Google／Apple 登入尚未設定（欠 OAuth credentials），' +
+          '後端同介面已備好，填入 credentials 即啟用。' +
+          '而家可以用電郵、Passkey 或訪客登入。';
+        document.querySelectorAll('.u402-b[data-provider]').forEach(
+          function (b) {
+            var prov = b.getAttribute('data-provider');
+            var badge = b.querySelector('.u402-badge');
+            if (badge) badge.textContent = providers[prov] ? '可用' : '未設定';
+            b.setAttribute('aria-label', b.getAttribute('data-n') +
+              (providers[prov] ? ' 登入' : ' 登入（未設定）'));
+          });
+      }).catch(function () { /* offline: buttons stay honest 未提供 */ });
+      var params = new URLSearchParams(location.search);
+      if (params.has('auth') || params.has('auth_error')) {
+        toast(params.get('auth') === 'ok' ?
+          '第三方登入成功，同步緊你嘅資料…' :
+          '第三方登入失敗，請再試或用電郵登入。');
+        params.delete('auth'); params.delete('auth_error');
+        history.replaceState(null, '', location.pathname +
+          (params.toString() ? '?' + params : ''));
+      }
+    }
+  })();
+
 
   syncProfileChrome();
   // Restore session from the HttpOnly refresh cookie, then sync.

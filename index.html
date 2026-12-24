@@ -24,8 +24,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Next Focus">
-<link rel="stylesheet" href="styles.css?v=47">
-<link rel="stylesheet" href="account.css?v=47">
+<link rel="stylesheet" href="styles.css?v=48">
+<link rel="stylesheet" href="account.css?v=48">
 </head>
 <body data-screen="start">
 <div id="appShell">
@@ -34,7 +34,7 @@
     <div class="brand-mark" aria-hidden="true"><span></span></div>
     <div>
       <div class="brand-name">NEXT FOCUS</div>
-      <div class="brand-sub">下一站，專注 · <span id="buildVersion">v47</span></div>
+      <div class="brand-sub">下一站，專注 · <span id="buildVersion">v48</span></div>
     </div>
   </div>
   <div class="header-actions">
@@ -346,27 +346,27 @@
     </section>
 
     <section class="account-sec" aria-label="其他登入方式">
-      <h3>其他登入方式（未提供）</h3>
-      <p>第三方登入尚未設定，以下按鈕撳落去只會話你知未提供，唔會開啟登入。請用電郵帳戶或訪客登入。</p>
+      <h3>第三方登入</h3>
+      <p id="oauthStatus">檢查緊第三方登入設定…</p>
       <!-- Lucian UX/UI Prompt #402 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#402 -->
       <div class="ux u402">
   <div class="u402-st">
     <button type="button" class="u402-b u402-kakao" style="--i:0" data-n="Kakao"><span class="u402-ic" aria-hidden="true"><svg viewBox="2 2.6 20 20"><path fill="#000000" d="M12 18.75c-.591 0-1.1697-.0413-1.7317-.1209-.5626.3965-3.813 2.6797-4.1198 2.7225 0 0-.1258.0489-.2328-.0141s-.0876-.2282-.0876-.2282c.0322-.2198.8426-3.0183.992-3.5333-2.7452-1.36-4.5701-3.7686-4.5701-6.5135C2.25 6.8168 6.6152 3.375 12 3.375s9.75 3.4418 9.75 7.6875c0 4.2457-4.3652 7.6875-9.75 7.6875z"/></svg></span><span class="u402-lb"><span class="u402-tx">Kakao 登入</span><span class="u402-badge" aria-hidden="true">未提供</span></span></button>
     <button type="button" class="u402-b u402-naver" style="--i:1" data-n="Naver"><span class="u402-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#FFFFFF" d="M16.273 12.845 7.376 0H0v24h7.726V11.156L16.624 24H24V0h-7.727v12.845Z"/></svg></span><span class="u402-lb"><span class="u402-tx">NAVER 登入</span><span class="u402-badge" aria-hidden="true">未提供</span></span></button>
-    <button type="button" class="u402-b u402-apple" style="--i:2" data-n="Apple"><span class="u402-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span><span class="u402-lb"><span class="u402-tx">Apple 登入</span><span class="u402-badge" aria-hidden="true">未提供</span></span></button>
-    <button type="button" class="u402-b u402-google" style="--i:3" data-n="Google"><span class="u402-ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span><span class="u402-lb"><span class="u402-tx">Google 登入</span><span class="u402-badge" aria-hidden="true">未提供</span></span></button>
+    <button type="button" class="u402-b u402-apple" style="--i:2" data-n="Apple" data-provider="apple"><span class="u402-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span><span class="u402-lb"><span class="u402-tx">Apple 登入</span><span class="u402-badge" aria-hidden="true">未提供</span></span></button>
+    <button type="button" class="u402-b u402-google" style="--i:3" data-n="Google" data-provider="google"><span class="u402-ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span><span class="u402-lb"><span class="u402-tx">Google 登入</span><span class="u402-badge" aria-hidden="true">未提供</span></span></button>
   </div>
   <p class="u402-live" role="status"></p>
 </div>
     </section>
 
     <section class="account-sec" aria-label="Passkey">
-      <h3>Passkey（未設定）</h3>
-      <p>Passkey 登入尚未設定。撳掣只會檢查呢部裝置同瀏覽器支唔支援 WebAuthn，唔會建立 passkey，亦唔會登入。</p>
+      <h3>Passkey</h3>
+      <p id="passkeyIntro">未登入時撳掣用 Passkey 登入；登入後撳掣為呢部裝置加入 Passkey，之後可以用指紋／面容登入。</p>
       <!-- Lucian UX/UI Prompt #407 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#407 -->
       <div class="ux u407">
   <button type="button" class="u407-b">
-    <span class="u407-t">檢查 Passkey 支援</span>
+    <span class="u407-t" id="passkeyBtnText">用 Passkey 登入</span>
     <svg class="u407-fp" viewBox="0 0 64 64" aria-hidden="true">
       <defs><clipPath class="cp"><rect class="cr" x="0" y="0" width="64" height="66"/></clipPath><linearGradient class="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0"/><stop offset="1" stop-opacity=".24"/></linearGradient></defs>
       <g class="bs">
@@ -387,7 +387,7 @@
       <p class="account-status" id="passkeyStatus" role="status"></p>
     </section>
 
-    <section class="account-sec" id="acctSettings" aria-label="設定示範">
+    <section class="account-sec" id="acctRegister" aria-label="註冊">
       <h3>註冊新帳戶</h3>
       <p>填電郵同設定密碼（最少 8 字元，含數字同符號）即刻開戶，呢部裝置現有車票同紀錄會併入帳戶。</p>
       <label class="auth-email-label">註冊電郵<input type="email" id="registerEmail" autocomplete="email" inputmode="email" spellcheck="false" placeholder="you@example.com"></label>
@@ -407,17 +407,29 @@
   </div>
   <p class="u404-live" role="status"></p>
 </div>
-      <h3 style="margin-top:26px">設定示範：本機 PIN 確認</h3>
-      <p>輸入 6 位示範 PIN，再輸入一次確認。PIN 只留喺今次畫面記憶，唔會儲存，關閉後即消失。</p>
-      <!-- Lucian UX/UI Prompt #406 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#406 -->
-      <div class="ux u406">
-  <div class="u406-wrap">
-    <div class="u406-row" role="group" aria-label="6 位示範 PIN"></div>
-    <svg class="u406-ck" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="30"/><path d="M18 30.5l8 8L42.5 22"/></svg>
-  </div>
-  <p class="u406-live" role="status"></p>
-</div>
-      <p class="account-status" id="pinStatus" role="status">先輸入 6 位示範 PIN。</p>
+    </section>
+
+    <section class="account-sec" id="acctSettings" aria-label="帳戶設定">
+      <h3>帳戶設定</h3>
+      <p id="settingsStatus" role="status">登入後可以改顯示名稱、管理第三方綁定同 Passkey。</p>
+      <form class="auth-change" id="profileForm" novalidate hidden>
+        <label>顯示名稱<input type="text" id="displayNameInput" maxlength="60" autocomplete="name" placeholder="例如 Homan"></label>
+        <button type="submit" class="auth-btn">儲存顯示名稱</button>
+      </form>
+      <div id="linkedAccounts"></div>
+      <div id="passkeyList"></div>
+      <div class="auth-actions" id="settingsActions" hidden>
+        <button type="button" class="auth-btn" id="addPasskeyBtn">加入 Passkey（呢部裝置）</button>
+        <button type="button" class="auth-btn" id="logoutAllBtn">登出所有裝置</button>
+      </div>
+      <form class="auth-change" id="deleteAccountForm" novalidate hidden>
+        <h3>刪除帳戶</h3>
+        <p>刪除後車票、解鎖同紀錄同步資料會一併刪除，唔可以復原。</p>
+        <label id="deletePwLabel">輸入密碼確認<input type="password" id="deletePw" autocomplete="current-password"></label>
+        <label id="deleteConfirmLabel" hidden>輸入 DELETE 確認<input type="text" id="deleteConfirm" autocomplete="off"></label>
+        <button type="submit" class="auth-btn danger">永久刪除帳戶</button>
+        <p class="account-status" id="deleteStatus" role="status"></p>
+      </form>
     </section>
 
     <section class="account-sec" id="acctHelp" aria-label="說明">
@@ -425,7 +437,7 @@
       <ul class="account-help">
         <li>帳戶：密碼以 PBKDF2 雜湊儲存；登入憑證用 HttpOnly cookie，登入嘗試有次數限制。</li>
         <li>同步內容：車票餘額、已解鎖路線、專注紀錄同設定。訪客登入唔同步，資料只留本機。</li>
-        <li>第三方登入同 Passkey：尚未設定，撳掣唔會登入任何帳戶。</li>
+        <li>第三方登入：Google／Apple 設定完成後會顯示可用；未設定時按鈕會如實講明。Passkey 登入後可以喺設定加入。</li>
         <li>忘記密碼：電郵重設尚未設定，請妥善保存密碼；登入後可以喺上面更改密碼。</li>
       </ul>
     </section>
@@ -462,8 +474,8 @@
 <div class="diag" id="diag" hidden></div>
 </div>
 
-<script src="logic.js?v=47"></script>
-<script src="account.js?v=47" defer></script>
-<script type="module" src="app.js?v=47"></script>
+<script src="logic.js?v=48"></script>
+<script src="account.js?v=48" defer></script>
+<script type="module" src="app.js?v=48"></script>
 </body>
 </html>
