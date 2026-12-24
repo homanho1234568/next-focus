@@ -24,8 +24,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Next Focus">
-<link rel="stylesheet" href="styles.css?v=45">
-<link rel="stylesheet" href="account.css?v=45">
+<link rel="stylesheet" href="styles.css?v=46">
+<link rel="stylesheet" href="account.css?v=46">
 </head>
 <body data-screen="start">
 <div id="appShell">
@@ -34,7 +34,7 @@
     <div class="brand-mark" aria-hidden="true"><span></span></div>
     <div>
       <div class="brand-name">NEXT FOCUS</div>
-      <div class="brand-sub">下一站，專注 · <span id="buildVersion">v45</span></div>
+      <div class="brand-sub">下一站，專注 · <span id="buildVersion">v46</span></div>
     </div>
   </div>
   <div class="header-actions">
@@ -47,13 +47,13 @@
       <!-- Lucian UX/UI Prompt #408 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#408 -->
       <div class="ux u408">
         <div class="u408-w">
-          <button type="button" class="u408-av" aria-label="開啟本機檔案選單" aria-haspopup="menu" aria-expanded="false">
+          <button type="button" class="u408-av" aria-label="開啟帳戶選單" aria-haspopup="menu" aria-expanded="false">
             <svg viewBox="0 0 46 46" aria-hidden="true"><path d="M7 46c1.6-8.6 7.6-13 16-13s14.4 4.4 16 13z" fill="#53b7e8"/><path d="M19.6 29h6.8v5.4a3.4 3.4 0 0 1-6.8 0z" fill="#E9B08C"/><circle cx="23" cy="21" r="9" fill="#F6C6A4"/><path d="M13.6 21.6c-.8-7 3.6-11.6 9.6-11.6s10.2 4.4 9.4 11c-3-.6-5.8-2.6-7.4-5.2-2.6 3.2-7 5.2-11.6 5.8z" fill="#2B2238"/><circle cx="19.6" cy="22.6" r="1" fill="#2B2238"/><circle cx="26.4" cy="22.6" r="1" fill="#2B2238"/><path d="M20.8 25.8c1.3 1 3.1 1 4.4 0" fill="none" stroke="#2B2238" stroke-width="1.2" stroke-linecap="round"/><circle cx="17.4" cy="25" r="1.4" fill="#F49B8A" opacity=".55"/><circle cx="28.6" cy="25" r="1.4" fill="#F49B8A" opacity=".55"/></svg>
           </button>
           <span class="u408-dot" aria-hidden="true"></span>
-          <div class="u408-m" role="menu" aria-label="本機檔案選單">
-            <div class="u408-hd" style="--i:0"><b id="acctMenuName">本機檔案</b><span id="acctMenuSub">未連接帳戶服務</span></div>
-            <button type="button" class="u408-it" data-acct-target="acctProfile" role="menuitem" tabindex="-1" style="--i:1"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="6.2" r="3.2"/><path d="M3 16c.6-3.2 3-5 6-5s5.4 1.8 6 5"/></svg><span>本機檔案</span></button>
+          <div class="u408-m" role="menu" aria-label="帳戶選單">
+            <div class="u408-hd" style="--i:0"><b id="acctMenuName">未登入</b><span id="acctMenuSub">登入後跨裝置同步</span></div>
+            <button type="button" class="u408-it" data-acct-target="acctProfile" role="menuitem" tabindex="-1" style="--i:1"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="6.2" r="3.2"/><path d="M3 16c.6-3.2 3-5 6-5s5.4 1.8 6 5"/></svg><span>帳戶</span></button>
             <button type="button" class="u408-it" data-acct-target="acctSettings" role="menuitem" tabindex="-1" style="--i:2"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="2.4"/><path d="M9 1.8v2M9 14.2v2M1.8 9h2M14.2 9h2M3.9 3.9l1.4 1.4M12.7 12.7l1.4 1.4M3.9 14.1l1.4-1.4M12.7 5.3l1.4-1.4"/></svg><span>設定</span></button>
             <button type="button" class="u408-it" data-acct-target="acctHelp" role="menuitem" tabindex="-1" style="--i:3"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M7 7a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.3v.4"/><path d="M9 12.8v.1"/></svg><span>說明</span></button>
           </div>
@@ -88,7 +88,7 @@
         <div class="stat"><div class="stat-num" id="statTotal">0</div><div class="stat-label">累計分鐘</div></div>
       </div>
       <ul class="history" id="history"></ul>
-      <p class="fineprint">紀錄只儲存在你的裝置（localStorage），不需帳戶，不會上傳。</p>
+      <p class="fineprint">未登入時紀錄只儲存在你的裝置；登入帳戶後，車票、解鎖、紀錄同設定會同步到其他裝置。</p>
     </section>
   </section>
 
@@ -307,25 +307,39 @@
   <div class="account-sheet" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
     <div class="account-head">
       <div>
-        <div class="account-kicker">LOCAL PROFILE PREVIEW</div>
-        <h2 id="accountTitle">本機檔案（預覽）</h2>
+        <div class="account-kicker">NEXT FOCUS ACCOUNT</div>
+        <h2 id="accountTitle">帳戶</h2>
       </div>
-      <button class="account-close" id="accountClose" type="button" aria-label="關閉本機檔案">×</button>
+      <button class="account-close" id="accountClose" type="button" aria-label="關閉帳戶">×</button>
     </div>
-    <p class="account-disclaimer">本機檔案，唔會上傳／未連接任何帳戶服務。Next Focus 冇帳戶系統，呢度只係介面預覽：只會喺呢部裝置儲存你填嘅電郵，密碼同 PIN 一律唔儲存，亦唔會當你已登入。</p>
+    <p class="account-disclaimer" id="acctDisclaimer">登入後，車票、已解鎖路線、專注紀錄同設定會同步到你其他裝置。密碼只會以雜湊儲存，唔會儲存明文。</p>
+    <section class="account-sec" id="acctSession" aria-label="登入狀態">
+      <p class="account-status" id="authStatus" role="status">檢查緊登入狀態…</p>
+      <div class="auth-actions">
+        <button type="button" class="auth-btn" id="guestBtn">訪客登入（資料只留本機）</button>
+        <button type="button" class="auth-btn danger" id="logoutBtn" hidden>登出</button>
+      </div>
+      <form class="auth-change" id="changePwForm" novalidate hidden>
+        <h3>更改密碼</h3>
+        <label>現時密碼<input type="password" id="curPw" autocomplete="current-password"></label>
+        <label>新密碼（最少 8 字元，含數字同符號）<input type="password" id="newPw" autocomplete="new-password"></label>
+        <button type="submit" class="auth-btn">更改密碼（其他裝置會登出）</button>
+        <p class="account-status" id="changePwStatus" role="status"></p>
+      </form>
+    </section>
 
-    <section class="account-sec" id="acctProfile" aria-label="本機檔案">
-      <h3>本機檔案</h3>
-      <p>填電郵可以儲存做呢部裝置嘅本機檔案標籤。密碼欄只係示範，唔會儲存、唔會驗證，唔好填你其他帳戶嘅真密碼。</p>
+    <section class="account-sec" id="acctProfile" aria-label="登入">
+      <h3>登入</h3>
+      <p>用註冊電郵同密碼登入，同步你嘅車票、解鎖同紀錄。</p>
       <!-- Lucian UX/UI Prompt #403 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#403 -->
       <div class="ux u403">
   <form class="u403-form" novalidate>
-    <div class="u403-f"><input class="u403-in" type="email" autocomplete="email" inputmode="email" spellcheck="false"><label>電郵（本機檔案）</label></div>
-    <div class="u403-f u403-pw"><input class="u403-in" type="password" autocomplete="off"><label>密碼（唔會儲存）</label>
+    <div class="u403-f"><input class="u403-in" type="email" autocomplete="email" inputmode="email" spellcheck="false"><label>電郵</label></div>
+    <div class="u403-f u403-pw"><input class="u403-in" type="password" autocomplete="off"><label>密碼</label>
       <button type="button" class="u403-eye" aria-label="顯示密碼" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><g class="lid"><path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></g><g class="lash"><path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6"/></g></svg></button>
     </div>
     <p class="u403-msg" aria-live="polite">請檢查電郵格式</p>
-    <button type="submit" class="u403-go"><span>儲存本機檔案</span><i aria-hidden="true"></i><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5.5 11.5l4 4L17 7.5"/></svg></button>
+    <button type="submit" class="u403-go"><span>登入</span><i aria-hidden="true"></i><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5.5 11.5l4 4L17 7.5"/></svg></button>
   </form>
   <p class="u403-live" role="status"></p>
 </div>
@@ -333,7 +347,7 @@
 
     <section class="account-sec" aria-label="其他登入方式">
       <h3>其他登入方式（未提供）</h3>
-      <p>Next Focus 未連接任何第三方登入服務，以下按鈕撳落去只會話你知未提供，唔會開啟登入。</p>
+      <p>第三方登入尚未設定，以下按鈕撳落去只會話你知未提供，唔會開啟登入。請用電郵帳戶或訪客登入。</p>
       <!-- Lucian UX/UI Prompt #402 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#402 -->
       <div class="ux u402">
   <div class="u402-st">
@@ -347,8 +361,8 @@
     </section>
 
     <section class="account-sec" aria-label="Passkey">
-      <h3>Passkey（未連接）</h3>
-      <p>撳掣只會檢查呢部裝置同瀏覽器支唔支援 WebAuthn，唔會建立 passkey，亦唔會登入。</p>
+      <h3>Passkey（未設定）</h3>
+      <p>Passkey 登入尚未設定。撳掣只會檢查呢部裝置同瀏覽器支唔支援 WebAuthn，唔會建立 passkey，亦唔會登入。</p>
       <!-- Lucian UX/UI Prompt #407 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#407 -->
       <div class="ux u407">
   <button type="button" class="u407-b">
@@ -374,21 +388,22 @@
     </section>
 
     <section class="account-sec" id="acctSettings" aria-label="設定示範">
-      <h3>設定示範：密碼強度</h3>
-      <p>強度計只喺畫面上即時顯示，輸入嘅內容唔會儲存或傳送。唔好填真密碼。</p>
+      <h3>註冊新帳戶</h3>
+      <p>填電郵同設定密碼（最少 8 字元，含數字同符號）即刻開戶，呢部裝置現有車票同紀錄會併入帳戶。</p>
+      <label class="auth-email-label">註冊電郵<input type="email" id="registerEmail" autocomplete="email" inputmode="email" spellcheck="false" placeholder="you@example.com"></label>
       <!-- Lucian UX/UI Prompt #404 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#404 -->
       <div class="ux u404">
   <div class="u404-w">
-    <div class="u404-f"><input class="u404-in" type="password" autocomplete="off"><label>試打密碼（唔會儲存）</label>
+    <div class="u404-f"><input class="u404-in" type="password" autocomplete="off"><label>設定密碼</label>
       <button type="button" class="u404-eye" aria-label="顯示密碼" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><g class="lid"><path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></g><g class="lash"><path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6"/></g></svg></button>
     </div>
-    <div class="u404-st"><div class="u404-bars" role="meter" aria-label="密碼強度示範" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><i></i><i></i><i></i><i></i></div><em></em></div>
+    <div class="u404-st"><div class="u404-bars" role="meter" aria-label="密碼強度" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><i></i><i></i><i></i><i></i></div><em></em></div>
     <ul class="u404-rules">
       <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8"/><path d="M5.6 9.3l2.3 2.3 4.6-4.8"/></svg><span>最少 8 個字元</span></li>
       <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8"/><path d="M5.6 9.3l2.3 2.3 4.6-4.8"/></svg><span>包含數字</span></li>
       <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8"/><path d="M5.6 9.3l2.3 2.3 4.6-4.8"/></svg><span>包含符號</span></li>
     </ul>
-    <button type="button" class="u404-go" aria-disabled="true"><span>完成示範（唔儲存）</span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5.5 11.5l4 4L17 7.5"/></svg></button>
+    <button type="button" class="u404-go" aria-disabled="true"><span>註冊帳戶</span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5.5 11.5l4 4L17 7.5"/></svg></button>
   </div>
   <p class="u404-live" role="status"></p>
 </div>
@@ -408,22 +423,22 @@
     <section class="account-sec" id="acctHelp" aria-label="說明">
       <h3>說明</h3>
       <ul class="account-help">
-        <li>儲存內容：只有電郵一個欄位，存喺呢部裝置嘅 localStorage，唔會上傳。</li>
-        <li>密碼同 PIN：只作介面示範，唔儲存、唔驗證，唔好填真密碼。</li>
-        <li>第三方登入同 Passkey：未提供／未連接，撳掣唔會登入任何帳戶。</li>
-        <li>專注紀錄、車票同設定本身已經係本機儲存，唔需要帳戶，清除本機檔案唔會影響佢哋。</li>
+        <li>帳戶：密碼以 PBKDF2 雜湊儲存；登入憑證用 HttpOnly cookie，登入嘗試有次數限制。</li>
+        <li>同步內容：車票餘額、已解鎖路線、專注紀錄同設定。訪客登入唔同步，資料只留本機。</li>
+        <li>第三方登入同 Passkey：尚未設定，撳掣唔會登入任何帳戶。</li>
+        <li>忘記密碼：電郵重設尚未設定，請妥善保存密碼；登入後可以喺上面更改密碼。</li>
       </ul>
     </section>
 
-    <section class="account-sec" aria-label="清除本機檔案">
-      <h3>清除本機檔案</h3>
-      <p>輸入本機檔案嘅電郵確認，即刻清除呢部裝置儲存嘅電郵。冇密碼可以重設，亦唔會寄出任何電郵。</p>
+    <section class="account-sec" aria-label="忘記密碼">
+      <h3>忘記密碼</h3>
+      <p>電郵重設密碼尚未設定，填電郵唔會寄出任何電郵。請用返你記得嘅密碼登入，或註冊新帳戶。</p>
       <!-- Lucian UX/UI Prompt #405 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#405 -->
       <div class="ux u405">
   <div class="u405-box">
     <form class="u405-a" novalidate>
-      <div class="u405-f"><input class="u405-in" type="email" autocomplete="email" spellcheck="false"><label>確認電郵</label></div>
-      <button type="submit" class="u405-send">清除本機檔案</button>
+      <div class="u405-f"><input class="u405-in" type="email" autocomplete="email" spellcheck="false"><label>電郵</label></div>
+      <button type="submit" class="u405-send">檢查重設方式</button>
     </form>
     <div class="u405-b">
       <svg class="u405-env" viewBox="0 0 72 60" aria-hidden="true">
@@ -432,8 +447,8 @@
         <path class="fr" d="M6 22v28a6 6 0 0 0 6 6h48a6 6 0 0 0 6-6V22L38.6 40.6a4.5 4.5 0 0 1-5.2 0z"/>
         <path class="fl" d="M8 17.5c-1.2-.9-.6-1.5.9-1.5h54.2c1.5 0 2.1.6.9 1.5L38.4 37a4 4 0 0 1-4.8 0z"/>
       </svg>
-      <b>本機檔案已清除</b>
-      <p class="u405-note">冇寄出任何電郵，亦冇連接帳戶服務。</p><span class="u405-to"><span class="u405-em"></span><button type="button" class="u405-chg" aria-label="返去清除表格">返去</button></span>
+      <b>電郵重設未設定</b>
+      <p class="u405-note">冇寄出任何電郵。請用密碼登入，或註冊新帳戶。</p><span class="u405-to"><span class="u405-em"></span><button type="button" class="u405-chg" aria-label="返去表格">返去</button></span>
       <button type="button" class="u405-re" disabled><span class="u405-ring" aria-hidden="true"><svg viewBox="0 0 26 26"><circle class="tr" cx="13" cy="13" r="10"/><circle class="pr" cx="13" cy="13" r="10"/></svg><em></em><i></i></span><span class="u405-rl"></span></button>
     </div>
     <span class="u405-plane" aria-hidden="true"><svg viewBox="0 0 30 30"><path class="p1" d="M3 14.2 27 4l-7.6 21.6-5.4-6.2z"/><path class="p2" d="M14 19.4 27 4 11.2 17.6l1.6 6.4z"/></svg></span>
@@ -447,8 +462,8 @@
 <div class="diag" id="diag" hidden></div>
 </div>
 
-<script src="logic.js?v=45"></script>
-<script src="account.js?v=45" defer></script>
-<script type="module" src="app.js?v=45"></script>
+<script src="logic.js?v=46"></script>
+<script src="account.js?v=46" defer></script>
+<script type="module" src="app.js?v=46"></script>
 </body>
 </html>

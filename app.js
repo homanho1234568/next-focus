@@ -1,8 +1,8 @@
 // Next Focus - app logic: focus sessions (classic + real train), sound,
 // announcements, real-time MTR data, PWA install.
-import { createScene } from './scene.js?v=45';
-const BUILD = 'v45';
-import { createAudio } from './audio.js?v=45';
+import { createScene } from './scene.js?v=46';
+const BUILD = 'v46';
+import { createAudio } from './audio.js?v=46';
 
 const L = window.NextFocusLogic;
 const $ = id => document.getElementById(id);
@@ -47,7 +47,7 @@ function loadTickets() {
   return { balance: 0, unlocked: [FREE_ROUTE_ID], credited: [] };
 }
 let tickets = loadTickets();
-function saveTickets() { localStorage.setItem(TICKET_KEY, JSON.stringify(tickets)); }
+function saveTickets() { localStorage.setItem(TICKET_KEY, JSON.stringify(tickets)); window.dispatchEvent(new Event('nf-state-changed')); }
 function isUnlocked(r) { return tickets.unlocked.includes(r.id); }
 function unlockPrice() { return L.nextUnlockPrice(tickets.unlocked, FREE_ROUTE_ID); }
 function renderBalance() { $('ticketBalance').textContent = String(tickets.balance); }
@@ -79,7 +79,7 @@ const audio = createAudio({
     announceBarTimer = setTimeout(() => { bar.hidden = true; }, 7000);
   }
 });
-function saveSoundSettings() { localStorage.setItem(SOUND_KEY, JSON.stringify(soundSettings)); }
+function saveSoundSettings() { localStorage.setItem(SOUND_KEY, JSON.stringify(soundSettings)); window.dispatchEvent(new Event('nf-state-changed')); }
 function renderSoundControls() {
   $('soundToggle').textContent = '聲音：' + (soundSettings.enabled ? '開' : '關');
   $('soundToggle').setAttribute('aria-pressed', String(soundSettings.enabled));
@@ -1451,7 +1451,7 @@ function abandon() {
       minutes: Math.max(0, Math.round(realElapsedSeconds() / 60)),
       finishedAt: new Date().toISOString()
     });
-    localStorage.setItem(STORE_KEY, JSON.stringify(sessions.slice(-200)));
+    localStorage.setItem(STORE_KEY, JSON.stringify(sessions.slice(-200))); window.dispatchEvent(new Event('nf-state-changed')); window.dispatchEvent(new Event('nf-state-changed'));
     renderStats();
   }
   audio.stopAll();
@@ -1503,7 +1503,7 @@ function arrive() {
     from: fromStation.zh, to: toStation.zh, minutes: sessionMinutes,
     finishedAt: new Date().toISOString()
   });
-  localStorage.setItem(STORE_KEY, JSON.stringify(sessions.slice(-200)));
+  localStorage.setItem(STORE_KEY, JSON.stringify(sessions.slice(-200))); window.dispatchEvent(new Event('nf-state-changed')); window.dispatchEvent(new Event('nf-state-changed'));
   const earned = creditTickets(reward);
   renderBalance();
   buildRoutePicker();

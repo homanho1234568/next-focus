@@ -1,8 +1,8 @@
-// Next Focus local profile preview (v45).
-// Next Focus has NO account system. This sheet is a local-only preview:
-// the only value ever stored is the profile email in localStorage on
-// this device. Passwords and PINs are never stored or verified, social
-// sign-in is not provided, and passkey only checks WebAuthn support.
+// Next Focus account sheet (v46): real accounts via auth-worker.js
+// (Worker + D1). Access token lives in memory only; the rotating
+// refresh token is an HttpOnly cookie. Login syncs tickets, unlocks,
+// sessions and settings across devices. Social sign-in and passkey
+// are not configured and say so honestly.
 // UI elements ported from Lucian UX/UI Prompt #402-#408 (MIT, see the
 // per-element comments below and in account.css / index.html).
 (function () {
@@ -25,6 +25,121 @@
   }
   function clearProfile() {
     try { localStorage.removeItem(PROFILE_KEY); } catch (e) { /* ignore */ }
+  }
+
+  // ---------- auth + sync core ----------
+  var accessToken = null;
+  var authUser = null; // {email, guest}
+  var syncVersion = 0;
+  var syncTimer = 0;
+  var TEST_MODE = new URLSearchParams(location.search).has('test');
+  var SYNC_KEYS = {
+    tickets: 'next-focus-tickets-v1', sessions: 'next-focus-sessions-v1',
+    sound: 'next-focus-sound-v1', route: 'next-focus-route-v1',
+    mode: 'next-focus-mode-v1', duration: 'next-focus-duration-v1',
+    seat: 'nextfocus-seat', quality: 'next-focus-quality-v1',
+    weather: 'nextfocus-weather-sync'
+  };
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { 'Content-Type': 'application/json' };
+    if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
+    return fetch(path, {
+      method: opts.method || 'GET', headers: headers,
+      credentials: 'same-origin',
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        data._status = res.status;
+        return data;
+      });
+    });
+  }
+  function snapshot() {
+    var out = {};
+    Object.keys(SYNC_KEYS).forEach(function (k) {
+      try {
+        var raw = localStorage.getItem(SYNC_KEYS[k]);
+        if (raw != null) {
+          try { out[k] = JSON.parse(raw); } catch (e2) { out[k] = raw; }
+        }
+      } catch (e) { /* skip unreadable key */ }
+    });
+    return out;
+  }
+  function mergeData(local, server) {
+    if (!server) return local;
+    var out = Object.assign({}, server, local);
+    var lt = local.tickets || {}, st = server.tickets || {};
+    out.tickets = {
+      balance: Math.max(lt.balance || 0, st.balance || 0),
+      unlocked: Array.from(new Set([].concat(lt.unlocked || [], st.unlocked || []))),
+      credited: Array.from(new Set([].concat(lt.credited || [], st.credited || []))).slice(-200)
+    };
+    var seen = {}, sessions = [];
+    [].concat(local.sessions || [], server.sessions || []).forEach(function (ses) {
+      var key = [ses.finishedAt, ses.task, ses.routeId].join('|');
+      if (!seen[key]) { seen[key] = 1; sessions.push(ses); }
+    });
+    sessions.sort(function (a, b) { return String(a.finishedAt).localeCompare(String(b.finishedAt)); });
+    out.sessions = sessions.slice(-200);
+    ['sound', 'route', 'mode', 'duration', 'seat', 'quality', 'weather'].forEach(function (k) {
+      if (server[k] !== undefined) out[k] = server[k];
+    });
+    return out;
+  }
+  function applyData(data) {
+    Object.keys(SYNC_KEYS).forEach(function (k) {
+      if (data[k] !== undefined) {
+        try {
+          localStorage.setItem(SYNC_KEYS[k],
+            typeof data[k] === 'string' ? data[k] : JSON.stringify(data[k]));
+        } catch (e) {}
+      }
+    });
+  }
+  function pushSync() {
+    if (!accessToken || TEST_MODE) return Promise.resolve();
+    return api('/api/sync', { method: 'PUT',
+      body: { data: snapshot(), baseVersion: syncVersion } }).then(function (res) {
+      if (res.ok) { syncVersion = res.version; return; }
+      if (res._status === 409) {
+        var merged = mergeData(snapshot(), res.data);
+        applyData(merged); syncVersion = res.version;
+        return api('/api/sync', { method: 'PUT',
+          body: { data: merged, baseVersion: syncVersion } }).then(function (r2) {
+          if (r2.ok) syncVersion = r2.version;
+        });
+      }
+    }).catch(function () { /* offline: local data kept, next change retries */ });
+  }
+  function pullMergePush() {
+    if (!accessToken || TEST_MODE) return Promise.resolve(false);
+    return api('/api/sync').then(function (res) {
+      if (!res.ok) return false;
+      var merged = mergeData(snapshot(), res.data);
+      applyData(merged);
+      syncVersion = res.version || 0;
+      return pushSync().then(function () { return true; });
+    }).catch(function () { return false; });
+  }
+  window.addEventListener('nf-state-changed', function () {
+    if (!accessToken) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(pushSync, 1200);
+  });
+  function setAuthStatus(text) {
+    var el = document.getElementById('authStatus');
+    if (el) el.textContent = text;
+  }
+  function afterAuth(reload) {
+    syncProfileChrome();
+    return pullMergePush().then(function () {
+      if (reload && !TEST_MODE) {
+        toast('登入成功，資料已同步，重新載入緊…');
+        setTimeout(function () { location.reload(); }, 700);
+      }
+    });
   }
 
   var toastTimer = 0;
@@ -70,17 +185,39 @@
   });
 
   function syncProfileChrome() {
-    var p = loadProfile();
     var name = document.getElementById('acctMenuName');
     var sub = document.getElementById('acctMenuSub');
-    if (name) name.textContent = p ? p.email : '本機檔案';
-    if (sub) sub.textContent = p ? '本機檔案 · 未連接帳戶服務' : '未連接帳戶服務';
-    return p;
+    var logoutBtn = document.getElementById('logoutBtn');
+    var guestBtn = document.getElementById('guestBtn');
+    var changeForm = document.getElementById('changePwForm');
+    if (authUser && !authUser.guest) {
+      if (name) name.textContent = authUser.email;
+      if (sub) sub.textContent = '已登入 · 跨裝置同步';
+      setAuthStatus('已登入：' + authUser.email + '。車票、解鎖、紀錄同設定會自動同步。');
+      if (logoutBtn) logoutBtn.hidden = false;
+      if (guestBtn) guestBtn.hidden = true;
+      if (changeForm) changeForm.hidden = false;
+    } else if (authUser && authUser.guest) {
+      if (name) name.textContent = '訪客';
+      if (sub) sub.textContent = '訪客模式 · 資料只留本機';
+      setAuthStatus('訪客模式：資料只留喺呢部裝置，唔會同步。註冊帳戶先可以跨裝置同步。');
+      if (logoutBtn) logoutBtn.hidden = false;
+      if (guestBtn) guestBtn.hidden = true;
+      if (changeForm) changeForm.hidden = true;
+    } else {
+      if (name) name.textContent = '未登入';
+      if (sub) sub.textContent = '登入後跨裝置同步';
+      setAuthStatus('未登入。登入或註冊後，車票、解鎖、紀錄同設定會跨裝置同步。');
+      if (logoutBtn) logoutBtn.hidden = true;
+      if (guestBtn) guestBtn.hidden = false;
+      if (changeForm) changeForm.hidden = true;
+    }
+    return authUser;
   }
 
   // Lucian UX/UI Prompt #408 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#408
   // Account menu as the entry point: avatar in the topbar, menu items
-  // 本機檔案 / 設定 / 說明 open the sheet at the matching section.
+  // 帳戶 / 設定 / 說明 open the sheet at the matching section.
   (function () {
     var root = document.querySelector('.u408');
     if (!root) return;
@@ -155,8 +292,7 @@
   }
 
   // Lucian UX/UI Prompt #403 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#403
-  // Email form: saves the local profile email only. The password field
-  // is a visual demo, cleared on submit and never stored or verified.
+  // Email form: real login against /api/auth/login.
   var emailInput403 = null;
   (function () {
     var root = document.querySelector('.u403');
@@ -180,36 +316,46 @@
       e.preventDefault();
       if (go.classList.contains('is-busy') || go.classList.contains('is-ok')) return;
       var email = em.value.trim();
-      if (!EMAIL_RE.test(email)) {
-        shake(fs[0]);
-        em.setAttribute('aria-invalid', 'true');
-        em.setAttribute('aria-describedby', msg.id);
-        msg.textContent = '請檢查電郵格式，未儲存任何嘢。';
+      if (!EMAIL_RE.test(email) || !pw.value) {
+        shake(!EMAIL_RE.test(email) ? fs[0] : fs[1]);
+        msg.textContent = !EMAIL_RE.test(email) ? '請檢查電郵格式。' : '請填密碼。';
         msg.classList.remove('is-ok-msg'); msg.classList.add('is-on');
         live.textContent = msg.textContent;
-        em.focus({ preventScroll: true });
         return;
       }
       go.classList.add('is-busy'); go.setAttribute('aria-busy', 'true');
-      live.textContent = '儲存緊本機檔案';
-      setTimeout(function () {
+      live.textContent = '登入緊…';
+      msg.classList.remove('is-on');
+      api('/api/auth/login', { method: 'POST',
+        body: { email: email, password: pw.value } }).then(function (res) {
         go.classList.remove('is-busy'); go.removeAttribute('aria-busy');
+        if (!res.ok) {
+          shake(fs[1]);
+          msg.textContent = res.message || '登入失敗，請稍後再試。';
+          msg.classList.remove('is-ok-msg'); msg.classList.add('is-on');
+          live.textContent = msg.textContent;
+          return;
+        }
+        accessToken = res.accessToken; authUser = res.user;
         saveProfile(email);
         pw.value = ''; pw.type = 'password';
-        eye.setAttribute('aria-pressed', 'false');
-        ups[1]();
-        syncProfileChrome();
+        eye.setAttribute('aria-pressed', 'false'); ups[1]();
         go.classList.add('is-ok');
-        msg.textContent = '已儲存電郵到本機檔案；密碼冇儲存，呢個唔係登入。';
+        msg.textContent = '登入成功，同步緊你嘅資料…';
         msg.classList.add('is-on', 'is-ok-msg');
         live.textContent = msg.textContent;
-        setTimeout(function () { go.classList.remove('is-ok'); }, rm ? 1200 : 2400);
-      }, rm ? 200 : 650);
+        afterAuth(true);
+      }).catch(function () {
+        go.classList.remove('is-busy'); go.removeAttribute('aria-busy');
+        msg.textContent = '連唔到伺服器，請檢查網絡後再試。';
+        msg.classList.remove('is-ok-msg'); msg.classList.add('is-on');
+        live.textContent = msg.textContent;
+      });
     });
   })();
 
   // Lucian UX/UI Prompt #402 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#402
-  // Social sign-in buttons: not provided. The fold/spinner motion is
+  // Social sign-in buttons: not configured. The fold/spinner motion is
   // kept, but the end state says 未提供 instead of claiming a connection.
   (function () {
     var root = document.querySelector('.u402');
@@ -243,7 +389,7 @@
           b.classList.remove('is-busy'); b.removeAttribute('aria-busy');
           b.classList.add('is-ok');
           live.textContent = name + ' 登入未提供';
-          toast(name + ' 登入未提供：Next Focus 未連接任何帳戶服務。');
+          toast(name + ' 登入尚未設定，請用電郵帳戶或訪客登入。');
           setTimeout(function () {
             b.classList.remove('is-ok', 'is-pick');
             bs.forEach(function (o, k) {
@@ -294,14 +440,14 @@
       }
       var fn = PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable;
       if (typeof fn !== 'function') {
-        return Promise.resolve('瀏覽器有 WebAuthn，但查唔到平台驗證器；Next Focus 未連接帳戶服務，冇建立 passkey。');
+        return Promise.resolve('瀏覽器有 WebAuthn，但查唔到平台驗證器；Passkey 登入尚未設定，冇建立 passkey。');
       }
       return Promise.race([
         fn.call(PublicKeyCredential),
         new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 2500); })
       ]).then(function (available) {
         if (available === true) {
-          return '呢部裝置支援平台驗證器（例如指紋／面容），但 Next Focus 未連接帳戶服務，冇建立 passkey，亦冇登入。';
+          return '呢部裝置支援平台驗證器（例如指紋／面容），但 Passkey 登入尚未設定，冇建立 passkey，亦冇登入。';
         }
         if (available === false) {
           return '呢部裝置未有可用嘅平台驗證器，冇建立任何 passkey。';
@@ -332,8 +478,7 @@
   })();
 
   // Lucian UX/UI Prompt #404 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#404
-  // Sign-up password strength meter, UI only: the typed value is never
-  // stored or sent, and finishing the demo clears the field.
+  // Sign-up: email + password strength meter, registers a real account.
   (function () {
     var root = document.querySelector('.u404');
     if (!root) return;
@@ -376,22 +521,49 @@
         ready = all;
         go.classList.toggle('is-awake', all);
         go.setAttribute('aria-disabled', String(!all));
-        if (all) live.textContent = '強度示範達標，可以完成示範（唔儲存）';
+        if (all) live.textContent = '密碼達標，可以註冊帳戶';
       }
       up();
     }
     inp.addEventListener('input', sync);
     go.addEventListener('click', function () {
-      if (!ready || go.classList.contains('is-ok')) return;
-      go.classList.add('is-ok');
-      live.textContent = '示範完成，輸入內容冇儲存';
-      toast('密碼強度示範完成，輸入內容冇儲存。');
-      setTimeout(function () {
-        go.classList.remove('is-ok');
+      if (go.classList.contains('is-ok') || go.classList.contains('is-busy')) return;
+      var emailEl = document.getElementById('registerEmail');
+      var email = emailEl ? emailEl.value.trim() : '';
+      if (!EMAIL_RE.test(email)) {
+        live.textContent = '請先填正確嘅註冊電郵。';
+        toast('請先填正確嘅註冊電郵。');
+        if (emailEl) emailEl.focus({ preventScroll: true });
+        return;
+      }
+      if (!ready) {
+        live.textContent = '密碼要最少 8 字元，包含數字同符號。';
+        toast('密碼要最少 8 字元，包含數字同符號。');
+        inp.focus({ preventScroll: true });
+        return;
+      }
+      go.classList.add('is-busy'); go.setAttribute('aria-busy', 'true');
+      live.textContent = '註冊緊…';
+      api('/api/auth/register', { method: 'POST',
+        body: { email: email, password: inp.value } }).then(function (res) {
+        go.classList.remove('is-busy'); go.removeAttribute('aria-busy');
+        if (!res.ok) {
+          live.textContent = res.message || '註冊失敗，請稍後再試。';
+          toast(live.textContent);
+          return;
+        }
+        accessToken = res.accessToken; authUser = res.user;
+        saveProfile(email);
         inp.value = ''; inp.type = 'password';
-        eye.setAttribute('aria-pressed', 'false');
-        sync();
-      }, rm ? 1200 : 2200);
+        eye.setAttribute('aria-pressed', 'false'); sync();
+        go.classList.add('is-ok');
+        live.textContent = '註冊成功，同步緊你嘅資料…';
+        afterAuth(true);
+      }).catch(function () {
+        go.classList.remove('is-busy'); go.removeAttribute('aria-busy');
+        live.textContent = '連唔到伺服器，請檢查網絡後再試。';
+        toast(live.textContent);
+      });
     });
     sync();
   })();
@@ -526,9 +698,8 @@
   })();
 
   // Lucian UX/UI Prompt #405 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#405
-  // Password-reset flow adapted to clearing the local profile: confirm
-  // the email, the stored email is removed, envelope morph + countdown
-  // ring before clearing again. No email is ever sent.
+  // Password reset by email is not configured: the envelope animation
+  // ends in an honest 未設定 message. No email is ever sent.
   (function () {
     var root = document.querySelector('.u405');
     if (!root) return;
@@ -565,8 +736,8 @@
       re.disabled = true; re.classList.remove('is-ready');
       pr.style.transition = 'none'; pr.style.strokeDashoffset = '0';
       void pr.offsetWidth; pr.style.transition = '';
-      num.textContent = left; rl.textContent = '再次清除';
-      re.setAttribute('aria-label', '再次清除要等 ' + left + ' 秒');
+      num.textContent = left; rl.textContent = '再次檢查';
+      re.setAttribute('aria-label', '再次檢查要等 ' + left + ' 秒');
       tick = setInterval(function () {
         left -= 1;
         pr.style.strokeDashoffset = (62.8 * (1 - left / COOL)).toFixed(1);
@@ -576,21 +747,15 @@
           re.disabled = false; re.classList.add('is-ready');
           re.removeAttribute('aria-label'); pr.style.strokeDashoffset = '0';
         } else {
-          re.setAttribute('aria-label', '再次清除要等 ' + left + ' 秒');
+          re.setAttribute('aria-label', '再次檢查要等 ' + left + ' 秒');
         }
       }, 1000);
     }
     function doClear(email) {
-      clearProfile();
-      syncProfileChrome();
-      if (emailInput403) {
-        emailInput403.value = '';
-        emailInput403.dispatchEvent(new Event('input'));
-      }
       em.textContent = email;
       root.classList.add('is-sent');
       form.inert = true; b.inert = false;
-      live.textContent = '本機檔案已清除，冇寄出任何電郵';
+      live.textContent = '電郵重設未設定，冇寄出任何電郵';
       cool();
     }
     form.addEventListener('submit', function (e) {
@@ -600,18 +765,11 @@
       if (!EMAIL_RE.test(v)) {
         shake(f);
         inp.setAttribute('aria-invalid', 'true');
-        live.textContent = '請檢查電郵格式，未清除任何嘢。';
+        live.textContent = '請檢查電郵格式。';
         inp.focus();
         return;
       }
-      if (current && current.email.toLowerCase() !== v.toLowerCase()) {
-        shake(f);
-        inp.setAttribute('aria-invalid', 'true');
-        live.textContent = '電郵同本機檔案唔一致，未清除。';
-        toast('電郵同本機檔案唔一致，未清除。');
-        inp.focus();
-        return;
-      }
+
       f.classList.remove('is-f'); up();
       fly(send);
       setTimeout(function () { doClear(v); }, rm ? 0 : 420);
@@ -619,10 +777,8 @@
     re.addEventListener('click', function () {
       if (re.disabled) return;
       fly(re);
-      clearProfile();
-      syncProfileChrome();
-      live.textContent = '本機檔案已經係清除狀態，冇寄出任何電郵';
-      toast('本機檔案已經係清除狀態。');
+      live.textContent = '電郵重設未設定，冇寄出任何電郵';
+      toast('電郵重設未設定，請用密碼登入或註冊新帳戶。');
       cool();
     });
     root.querySelector('.u405-chg').addEventListener('click', function () {
@@ -636,5 +792,76 @@
     b.inert = true;
   })();
 
+  // Guest login, logout, change password.
+  (function () {
+    var guestBtn = document.getElementById('guestBtn');
+    var logoutBtn = document.getElementById('logoutBtn');
+    var form = document.getElementById('changePwForm');
+    if (guestBtn) guestBtn.addEventListener('click', function () {
+      guestBtn.disabled = true;
+      setAuthStatus('訪客登入緊…');
+      api('/api/auth/guest', { method: 'POST', body: {} }).then(function (res) {
+        guestBtn.disabled = false;
+        if (!res.ok) { setAuthStatus(res.message || '訪客登入失敗，請稍後再試。'); return; }
+        authUser = res.user; accessToken = null;
+        syncProfileChrome();
+        toast('訪客模式：資料只留喺呢部裝置。');
+      }).catch(function () {
+        guestBtn.disabled = false;
+        setAuthStatus('連唔到伺服器，請檢查網絡後再試。');
+      });
+    });
+    if (logoutBtn) logoutBtn.addEventListener('click', function () {
+      logoutBtn.disabled = true;
+      api('/api/auth/logout', { method: 'POST', body: {} }).then(function () {
+        logoutBtn.disabled = false;
+        accessToken = null; authUser = null; syncVersion = 0;
+        syncProfileChrome();
+        toast('已登出。本機資料保留喺呢部裝置。');
+      }).catch(function () {
+        logoutBtn.disabled = false;
+        toast('登出失敗，請檢查網絡後再試。');
+      });
+    });
+    if (form) form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var status = document.getElementById('changePwStatus');
+      var cur = document.getElementById('curPw').value;
+      var next = document.getElementById('newPw').value;
+      if (!cur || next.length < 8 || !/\d/.test(next) || !/[^A-Za-z0-9\s]/.test(next)) {
+        status.textContent = '新密碼要最少 8 字元，包含數字同符號。';
+        return;
+      }
+      status.textContent = '更改緊密碼…';
+      api('/api/auth/change-password', { method: 'POST',
+        body: { currentPassword: cur, newPassword: next } }).then(function (res) {
+        if (!res.ok) { status.textContent = res.message || '更改失敗，請稍後再試。'; return; }
+        accessToken = res.accessToken; authUser = res.user;
+        document.getElementById('curPw').value = '';
+        document.getElementById('newPw').value = '';
+        status.textContent = '密碼已更改，其他裝置已登出。';
+        syncProfileChrome();
+      }).catch(function () {
+        status.textContent = '連唔到伺服器，請檢查網絡後再試。';
+      });
+    });
+  })();
+
   syncProfileChrome();
+  // Restore session from the HttpOnly refresh cookie, then sync.
+  if (!TEST_MODE) {
+    api('/api/auth/refresh', { method: 'POST', body: {} }).then(function (res) {
+      if (res.ok) {
+        accessToken = res.accessToken; authUser = res.user;
+        syncProfileChrome();
+        pullMergePush();
+        return;
+      }
+      return api('/api/auth/me').then(function (me) {
+        if (me.ok && me.user && me.user.guest) {
+          authUser = me.user; syncProfileChrome();
+        }
+      });
+    }).catch(function () { /* offline: stay signed out, local data works */ });
+  }
 })();

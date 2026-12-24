@@ -11,7 +11,8 @@
   修正，錯誤時指數退避至最多 2 分鐘，請求永不重疊），真車不能暫停，延誤會
   延長行程，完成得 2 車票；
   列車消失/受阻會顯示轉乘或轉經典計時選項，不會假裝到站
-- 車票、解鎖、紀錄只存 localStorage，免登入
+- 帳戶系統（v46）：電郵註冊／登入、訪客登入；登入後車票、解鎖、紀錄、設定經 Worker + D1 跨裝置同步，未登入／訪客只存 localStorage
+- 安全：PBKDF2 密碼雜湊、HttpOnly 輪換 refresh token、登入 rate limit、同步 API auth guard；第三方登入、Passkey、電郵重設密碼尚未設定
 - 三頁流程：開始頁 → 選擇頁（路線/模式/真車/事項/聲音）→ 專注頁（橫向強制：
   manifest orientation landscape，入專注頁請求 fullscreen + orientation lock，
   直向裝置顯示轉機提示）
