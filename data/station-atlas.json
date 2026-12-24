@@ -1,0 +1,31 @@
+{
+ "cells": [
+  "psd_glass_bottom_2",
+  "psd_glass_top_2",
+  "psd_door_bottom_left_2",
+  "psd_door_bottom_right_2",
+  "psd_door_top_left_2",
+  "psd_door_top_right_2",
+  "psd_top",
+  "platform_hk_1",
+  "tactile_map",
+  "mosaic_tile",
+  "metal",
+  "light_on",
+  "rubbish",
+  "ticket_processor",
+  "ticket_machine",
+  "station_pole",
+  "escalator",
+  "lift_door_bottom_left_1",
+  "sign/exit_1",
+  "sign/train",
+  "sign/tickets",
+  "sign/station",
+  "clock_face",
+  "apg_glass_bottom"
+ ],
+ "cols": 6,
+ "rows": 4,
+ "source": "Minecraft Transit Railway (MIT License)"
+}

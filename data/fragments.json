@@ -1,0 +1,2358 @@
+{
+ "note": "Modular announcement fragments. Drop generated clips at file paths, rerun node tools/build-fragment-list.mjs --scan, redeploy. Missing fragments fall back to speechSynthesis.",
+ "gapMs": 120,
+ "fragments": [
+  {
+   "id": "zh-next-station",
+   "lang": "zh",
+   "text": "下一站",
+   "file": "audio/fragments/zh-next-station.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-next-station",
+   "lang": "en",
+   "text": "Next station",
+   "file": "audio/fragments/en-next-station.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-interchange",
+   "lang": "zh",
+   "text": "乘客可以轉乘",
+   "file": "audio/fragments/zh-interchange.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-interchange",
+   "lang": "en",
+   "text": "Interchange for",
+   "file": "audio/fragments/en-interchange.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-stand-back",
+   "lang": "zh",
+   "text": "請勿靠近車門",
+   "file": "audio/fragments/zh-stand-back.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-stand-back",
+   "lang": "en",
+   "text": "Please stand back from the doors",
+   "file": "audio/fragments/en-stand-back.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-doors-closing",
+   "lang": "zh",
+   "text": "車門即將關閉",
+   "file": "audio/fragments/zh-doors-closing.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-doors-closing",
+   "lang": "en",
+   "text": "Doors closing",
+   "file": "audio/fragments/en-doors-closing.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-arrived",
+   "lang": "zh",
+   "text": "已到達",
+   "file": "audio/fragments/zh-arrived.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-arrived",
+   "lang": "en",
+   "text": "We have arrived at",
+   "file": "audio/fragments/en-arrived.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-terminus",
+   "lang": "zh",
+   "text": "終點站",
+   "file": "audio/fragments/zh-terminus.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-terminus",
+   "lang": "en",
+   "text": "This is the terminus",
+   "file": "audio/fragments/en-terminus.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-mind-gap",
+   "lang": "zh",
+   "text": "請小心月台空隙",
+   "file": "audio/fragments/zh-mind-gap.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-mind-gap",
+   "lang": "en",
+   "text": "Please mind the gap",
+   "file": "audio/fragments/en-mind-gap.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-ADM",
+   "lang": "zh",
+   "text": "金鐘",
+   "file": "audio/fragments/zh-station-ADM.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-ADM",
+   "lang": "en",
+   "text": "Admiralty",
+   "file": "audio/fragments/en-station-ADM.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-CAB",
+   "lang": "zh",
+   "text": "銅鑼灣",
+   "file": "audio/fragments/zh-station-CAB.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-CAB",
+   "lang": "en",
+   "text": "Causeway Bay",
+   "file": "audio/fragments/en-station-CAB.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-CEN",
+   "lang": "zh",
+   "text": "中環",
+   "file": "audio/fragments/zh-station-CEN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-CEN",
+   "lang": "en",
+   "text": "Central",
+   "file": "audio/fragments/en-station-CEN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-CHH",
+   "lang": "zh",
+   "text": "彩虹",
+   "file": "audio/fragments/zh-station-CHH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-CHH",
+   "lang": "en",
+   "text": "Choi Hung",
+   "file": "audio/fragments/en-station-CHH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-CHW",
+   "lang": "zh",
+   "text": "柴灣",
+   "file": "audio/fragments/zh-station-CHW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-CHW",
+   "lang": "en",
+   "text": "Chai Wan",
+   "file": "audio/fragments/en-station-CHW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-CSW",
+   "lang": "zh",
+   "text": "長沙灣",
+   "file": "audio/fragments/zh-station-CSW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-CSW",
+   "lang": "en",
+   "text": "Cheung Sha Wan",
+   "file": "audio/fragments/en-station-CSW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-DIH",
+   "lang": "zh",
+   "text": "鑽石山",
+   "file": "audio/fragments/zh-station-DIH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-DIH",
+   "lang": "en",
+   "text": "Diamond Hill",
+   "file": "audio/fragments/en-station-DIH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-FAN",
+   "lang": "zh",
+   "text": "粉嶺",
+   "file": "audio/fragments/zh-station-FAN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-FAN",
+   "lang": "en",
+   "text": "Fanling",
+   "file": "audio/fragments/en-station-FAN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-FOH",
+   "lang": "zh",
+   "text": "炮台山",
+   "file": "audio/fragments/zh-station-FOH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-FOH",
+   "lang": "en",
+   "text": "Fortress Hill",
+   "file": "audio/fragments/en-station-FOH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-FOT",
+   "lang": "zh",
+   "text": "火炭",
+   "file": "audio/fragments/zh-station-FOT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-FOT",
+   "lang": "en",
+   "text": "Fo Tan",
+   "file": "audio/fragments/en-station-FOT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-FUT",
+   "lang": "zh",
+   "text": "福田",
+   "file": "audio/fragments/zh-station-FUT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-FUT",
+   "lang": "en",
+   "text": "Futian",
+   "file": "audio/fragments/en-station-FUT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-HFC",
+   "lang": "zh",
+   "text": "杏花邨",
+   "file": "audio/fragments/zh-station-HFC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-HFC",
+   "lang": "en",
+   "text": "Heng Fa Chuen",
+   "file": "audio/fragments/en-station-HFC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-HKU",
+   "lang": "zh",
+   "text": "香港大學",
+   "file": "audio/fragments/zh-station-HKU.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-HKU",
+   "lang": "en",
+   "text": "HKU",
+   "file": "audio/fragments/en-station-HKU.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-HOK",
+   "lang": "zh",
+   "text": "香港",
+   "file": "audio/fragments/zh-station-HOK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-HOK",
+   "lang": "en",
+   "text": "Hong Kong",
+   "file": "audio/fragments/en-station-HOK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-HUH",
+   "lang": "zh",
+   "text": "紅磡",
+   "file": "audio/fragments/zh-station-HUH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-HUH",
+   "lang": "en",
+   "text": "Hung Hom",
+   "file": "audio/fragments/en-station-HUH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-JOR",
+   "lang": "zh",
+   "text": "佐敦",
+   "file": "audio/fragments/zh-station-JOR.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-JOR",
+   "lang": "en",
+   "text": "Jordan",
+   "file": "audio/fragments/en-station-JOR.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-KET",
+   "lang": "zh",
+   "text": "堅尼地城",
+   "file": "audio/fragments/zh-station-KET.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-KET",
+   "lang": "en",
+   "text": "Kennedy Town",
+   "file": "audio/fragments/en-station-KET.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-KOB",
+   "lang": "zh",
+   "text": "九龍灣",
+   "file": "audio/fragments/zh-station-KOB.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-KOB",
+   "lang": "en",
+   "text": "Kowloon Bay",
+   "file": "audio/fragments/en-station-KOB.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-KOT",
+   "lang": "zh",
+   "text": "九龍塘",
+   "file": "audio/fragments/zh-station-KOT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-KOT",
+   "lang": "en",
+   "text": "Kowloon Tong",
+   "file": "audio/fragments/en-station-KOT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-KOW",
+   "lang": "zh",
+   "text": "九龍",
+   "file": "audio/fragments/zh-station-KOW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-KOW",
+   "lang": "en",
+   "text": "Kowloon",
+   "file": "audio/fragments/en-station-KOW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-KWF",
+   "lang": "zh",
+   "text": "葵芳",
+   "file": "audio/fragments/zh-station-KWF.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-KWF",
+   "lang": "en",
+   "text": "Kwai Fong",
+   "file": "audio/fragments/en-station-KWF.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-KWH",
+   "lang": "zh",
+   "text": "葵興",
+   "file": "audio/fragments/zh-station-KWH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-KWH",
+   "lang": "en",
+   "text": "Kwai Hing",
+   "file": "audio/fragments/en-station-KWH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-KWT",
+   "lang": "zh",
+   "text": "觀塘",
+   "file": "audio/fragments/zh-station-KWT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-KWT",
+   "lang": "en",
+   "text": "Kwun Tong",
+   "file": "audio/fragments/en-station-KWT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-LAK",
+   "lang": "zh",
+   "text": "茘景",
+   "file": "audio/fragments/zh-station-LAK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-LAK",
+   "lang": "en",
+   "text": "Lai King",
+   "file": "audio/fragments/en-station-LAK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-LAT",
+   "lang": "zh",
+   "text": "藍田",
+   "file": "audio/fragments/zh-station-LAT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-LAT",
+   "lang": "en",
+   "text": "Lam Tin",
+   "file": "audio/fragments/en-station-LAT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-LCK",
+   "lang": "zh",
+   "text": "茘枝角",
+   "file": "audio/fragments/zh-station-LCK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-LCK",
+   "lang": "en",
+   "text": "Lai Chi Kok",
+   "file": "audio/fragments/en-station-LCK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-LMC",
+   "lang": "zh",
+   "text": "落馬洲",
+   "file": "audio/fragments/zh-station-LMC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-LMC",
+   "lang": "en",
+   "text": "Lok Ma Chau",
+   "file": "audio/fragments/en-station-LMC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-LOF",
+   "lang": "zh",
+   "text": "樂富",
+   "file": "audio/fragments/zh-station-LOF.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-LOF",
+   "lang": "en",
+   "text": "Lok Fu",
+   "file": "audio/fragments/en-station-LOF.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-LOW",
+   "lang": "zh",
+   "text": "羅湖",
+   "file": "audio/fragments/zh-station-LOW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-LOW",
+   "lang": "en",
+   "text": "Lo Wu",
+   "file": "audio/fragments/en-station-LOW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-MEF",
+   "lang": "zh",
+   "text": "美孚",
+   "file": "audio/fragments/zh-station-MEF.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-MEF",
+   "lang": "en",
+   "text": "Mei Foo",
+   "file": "audio/fragments/en-station-MEF.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-MKK",
+   "lang": "zh",
+   "text": "旺角東",
+   "file": "audio/fragments/zh-station-MKK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-MKK",
+   "lang": "en",
+   "text": "Mong Kok East",
+   "file": "audio/fragments/en-station-MKK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-MOK",
+   "lang": "zh",
+   "text": "旺角",
+   "file": "audio/fragments/zh-station-MOK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-MOK",
+   "lang": "en",
+   "text": "Mong Kok",
+   "file": "audio/fragments/en-station-MOK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-NAC",
+   "lang": "zh",
+   "text": "南昌",
+   "file": "audio/fragments/zh-station-NAC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-NAC",
+   "lang": "en",
+   "text": "Nam Cheong",
+   "file": "audio/fragments/en-station-NAC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-NOP",
+   "lang": "zh",
+   "text": "北角",
+   "file": "audio/fragments/zh-station-NOP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-NOP",
+   "lang": "en",
+   "text": "North Point",
+   "file": "audio/fragments/en-station-NOP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-NTK",
+   "lang": "zh",
+   "text": "牛頭角",
+   "file": "audio/fragments/zh-station-NTK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-NTK",
+   "lang": "en",
+   "text": "Ngau Tau Kok",
+   "file": "audio/fragments/en-station-NTK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-OLY",
+   "lang": "zh",
+   "text": "奧運",
+   "file": "audio/fragments/zh-station-OLY.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-OLY",
+   "lang": "en",
+   "text": "Olympic",
+   "file": "audio/fragments/en-station-OLY.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-PRE",
+   "lang": "zh",
+   "text": "太子",
+   "file": "audio/fragments/zh-station-PRE.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-PRE",
+   "lang": "en",
+   "text": "Prince Edward",
+   "file": "audio/fragments/en-station-PRE.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-QUB",
+   "lang": "zh",
+   "text": "鰂魚涌",
+   "file": "audio/fragments/zh-station-QUB.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-QUB",
+   "lang": "en",
+   "text": "Quarry Bay",
+   "file": "audio/fragments/en-station-QUB.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-SHS",
+   "lang": "zh",
+   "text": "上水",
+   "file": "audio/fragments/zh-station-SHS.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-SHS",
+   "lang": "en",
+   "text": "Sheung Shui",
+   "file": "audio/fragments/en-station-SHS.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-SHT",
+   "lang": "zh",
+   "text": "沙田",
+   "file": "audio/fragments/zh-station-SHT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-SHT",
+   "lang": "en",
+   "text": "Sha Tin",
+   "file": "audio/fragments/en-station-SHT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-SHW",
+   "lang": "zh",
+   "text": "上環",
+   "file": "audio/fragments/zh-station-SHW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-SHW",
+   "lang": "en",
+   "text": "Sheung Wan",
+   "file": "audio/fragments/en-station-SHW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-SKM",
+   "lang": "zh",
+   "text": "石硤尾",
+   "file": "audio/fragments/zh-station-SKM.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-SKM",
+   "lang": "en",
+   "text": "Shek Kip Mei",
+   "file": "audio/fragments/en-station-SKM.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-SKW",
+   "lang": "zh",
+   "text": "筲箕灣",
+   "file": "audio/fragments/zh-station-SKW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-SKW",
+   "lang": "en",
+   "text": "Shau Kei Wan",
+   "file": "audio/fragments/en-station-SKW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-SSP",
+   "lang": "zh",
+   "text": "深水埗",
+   "file": "audio/fragments/zh-station-SSP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-SSP",
+   "lang": "en",
+   "text": "Sham Shui Po",
+   "file": "audio/fragments/en-station-SSP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-SUN",
+   "lang": "zh",
+   "text": "欣澳",
+   "file": "audio/fragments/zh-station-SUN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-SUN",
+   "lang": "en",
+   "text": "Sunny Bay",
+   "file": "audio/fragments/en-station-SUN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-SWH",
+   "lang": "zh",
+   "text": "西灣河",
+   "file": "audio/fragments/zh-station-SWH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-SWH",
+   "lang": "en",
+   "text": "Sai Wan Ho",
+   "file": "audio/fragments/en-station-SWH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-SYP",
+   "lang": "zh",
+   "text": "西營盤",
+   "file": "audio/fragments/zh-station-SYP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-SYP",
+   "lang": "en",
+   "text": "Sai Ying Pun",
+   "file": "audio/fragments/en-station-SYP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-SZN",
+   "lang": "zh",
+   "text": "深圳北",
+   "file": "audio/fragments/zh-station-SZN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-SZN",
+   "lang": "en",
+   "text": "Shenzhen North",
+   "file": "audio/fragments/en-station-SZN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TAK",
+   "lang": "zh",
+   "text": "太古",
+   "file": "audio/fragments/zh-station-TAK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TAK",
+   "lang": "en",
+   "text": "Tai Koo",
+   "file": "audio/fragments/en-station-TAK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TAP",
+   "lang": "zh",
+   "text": "大埔墟",
+   "file": "audio/fragments/zh-station-TAP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TAP",
+   "lang": "en",
+   "text": "Tai Po Market",
+   "file": "audio/fragments/en-station-TAP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TAW",
+   "lang": "zh",
+   "text": "大圍",
+   "file": "audio/fragments/zh-station-TAW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TAW",
+   "lang": "en",
+   "text": "Tai Wai",
+   "file": "audio/fragments/en-station-TAW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TCE",
+   "lang": "zh",
+   "text": "東涌東",
+   "file": "audio/fragments/zh-station-TCE.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TCE",
+   "lang": "en",
+   "text": "Tung Chung East",
+   "file": "audio/fragments/en-station-TCE.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TCW",
+   "lang": "zh",
+   "text": "東涌西",
+   "file": "audio/fragments/zh-station-TCW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TCW",
+   "lang": "en",
+   "text": "Tung Chung West",
+   "file": "audio/fragments/en-station-TCW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TIH",
+   "lang": "zh",
+   "text": "天后",
+   "file": "audio/fragments/zh-station-TIH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TIH",
+   "lang": "en",
+   "text": "Tin Hau",
+   "file": "audio/fragments/en-station-TIH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TIK",
+   "lang": "zh",
+   "text": "調景嶺",
+   "file": "audio/fragments/zh-station-TIK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TIK",
+   "lang": "en",
+   "text": "Tiu Keng Leng",
+   "file": "audio/fragments/en-station-TIK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TST",
+   "lang": "zh",
+   "text": "尖沙咀",
+   "file": "audio/fragments/zh-station-TST.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TST",
+   "lang": "en",
+   "text": "Tsim Sha Tsui",
+   "file": "audio/fragments/en-station-TST.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TSW",
+   "lang": "zh",
+   "text": "荃灣",
+   "file": "audio/fragments/zh-station-TSW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TSW",
+   "lang": "en",
+   "text": "Tsuen Wan",
+   "file": "audio/fragments/en-station-TSW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TSY",
+   "lang": "zh",
+   "text": "青衣",
+   "file": "audio/fragments/zh-station-TSY.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TSY",
+   "lang": "en",
+   "text": "Tsing Yi",
+   "file": "audio/fragments/en-station-TSY.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TUC",
+   "lang": "zh",
+   "text": "東涌",
+   "file": "audio/fragments/zh-station-TUC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TUC",
+   "lang": "en",
+   "text": "Tung Chung",
+   "file": "audio/fragments/en-station-TUC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TWH",
+   "lang": "zh",
+   "text": "大窩口",
+   "file": "audio/fragments/zh-station-TWH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TWH",
+   "lang": "en",
+   "text": "Tai Wo Hau",
+   "file": "audio/fragments/en-station-TWH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-TWO",
+   "lang": "zh",
+   "text": "太和",
+   "file": "audio/fragments/zh-station-TWO.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-TWO",
+   "lang": "en",
+   "text": "Tai Wo",
+   "file": "audio/fragments/en-station-TWO.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-UNI",
+   "lang": "zh",
+   "text": "大學",
+   "file": "audio/fragments/zh-station-UNI.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-UNI",
+   "lang": "en",
+   "text": "University",
+   "file": "audio/fragments/en-station-UNI.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-WAC",
+   "lang": "zh",
+   "text": "灣仔",
+   "file": "audio/fragments/zh-station-WAC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-WAC",
+   "lang": "en",
+   "text": "Wan Chai",
+   "file": "audio/fragments/en-station-WAC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-WEW",
+   "lang": "zh",
+   "text": "香港西九龍",
+   "file": "audio/fragments/zh-station-WEW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-WEW",
+   "lang": "en",
+   "text": "Hong Kong West Kowloon",
+   "file": "audio/fragments/en-station-WEW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-WHA",
+   "lang": "zh",
+   "text": "黃埔",
+   "file": "audio/fragments/zh-station-WHA.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-WHA",
+   "lang": "en",
+   "text": "Whampoa",
+   "file": "audio/fragments/en-station-WHA.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-WTS",
+   "lang": "zh",
+   "text": "黃大仙",
+   "file": "audio/fragments/zh-station-WTS.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-WTS",
+   "lang": "en",
+   "text": "Wong Tai Sin",
+   "file": "audio/fragments/en-station-WTS.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-YAT",
+   "lang": "zh",
+   "text": "油塘",
+   "file": "audio/fragments/zh-station-YAT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-YAT",
+   "lang": "en",
+   "text": "Yau Tong",
+   "file": "audio/fragments/en-station-YAT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-station-YMT",
+   "lang": "zh",
+   "text": "油麻地",
+   "file": "audio/fragments/zh-station-YMT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-station-YMT",
+   "lang": "en",
+   "text": "Yau Ma Tei",
+   "file": "audio/fragments/en-station-YMT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-line-EAL",
+   "lang": "zh",
+   "text": "東鐵綫",
+   "file": "audio/fragments/zh-line-EAL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-line-EAL",
+   "lang": "en",
+   "text": "the East Rail Line",
+   "file": "audio/fragments/en-line-EAL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-line-TCL",
+   "lang": "zh",
+   "text": "東涌綫",
+   "file": "audio/fragments/zh-line-TCL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-line-TCL",
+   "lang": "en",
+   "text": "the Tung Chung Line",
+   "file": "audio/fragments/en-line-TCL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-line-TWL",
+   "lang": "zh",
+   "text": "荃灣綫",
+   "file": "audio/fragments/zh-line-TWL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-line-TWL",
+   "lang": "en",
+   "text": "the Tsuen Wan Line",
+   "file": "audio/fragments/en-line-TWL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-line-KTL",
+   "lang": "zh",
+   "text": "觀塘綫",
+   "file": "audio/fragments/zh-line-KTL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-line-KTL",
+   "lang": "en",
+   "text": "the Kwun Tong Line",
+   "file": "audio/fragments/en-line-KTL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-line-ISL",
+   "lang": "zh",
+   "text": "港島綫",
+   "file": "audio/fragments/zh-line-ISL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-line-ISL",
+   "lang": "en",
+   "text": "the Island Line",
+   "file": "audio/fragments/en-line-ISL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-line-TML",
+   "lang": "zh",
+   "text": "屯馬綫",
+   "file": "audio/fragments/zh-line-TML.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-line-TML",
+   "lang": "en",
+   "text": "the Tuen Ma Line",
+   "file": "audio/fragments/en-line-TML.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-line-TKL",
+   "lang": "zh",
+   "text": "將軍澳綫",
+   "file": "audio/fragments/zh-line-TKL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-line-TKL",
+   "lang": "en",
+   "text": "the Tseung Kwan O Line",
+   "file": "audio/fragments/en-line-TKL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-line-SIL",
+   "lang": "zh",
+   "text": "南港島綫",
+   "file": "audio/fragments/zh-line-SIL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-line-SIL",
+   "lang": "en",
+   "text": "the South Island Line",
+   "file": "audio/fragments/en-line-SIL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-line-AEL",
+   "lang": "zh",
+   "text": "機場快綫",
+   "file": "audio/fragments/zh-line-AEL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-line-AEL",
+   "lang": "en",
+   "text": "the Airport Express",
+   "file": "audio/fragments/en-line-AEL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-line-DRL",
+   "lang": "zh",
+   "text": "迪士尼綫",
+   "file": "audio/fragments/zh-line-DRL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-line-DRL",
+   "lang": "en",
+   "text": "the Disneyland Resort Line",
+   "file": "audio/fragments/en-line-DRL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-line-HSR",
+   "lang": "zh",
+   "text": "高鐵",
+   "file": "audio/fragments/zh-line-HSR.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-line-HSR",
+   "lang": "en",
+   "text": "the High Speed Rail",
+   "file": "audio/fragments/en-line-HSR.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-next-station",
+   "lang": "pu",
+   "text": "下一站",
+   "file": "audio/fragments/pu-next-station.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-interchange",
+   "lang": "pu",
+   "text": "乘客可以转乘",
+   "file": "audio/fragments/pu-interchange.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-stand-back",
+   "lang": "pu",
+   "text": "请勿靠近车门",
+   "file": "audio/fragments/pu-stand-back.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-doors-closing",
+   "lang": "pu",
+   "text": "车门即将关閉",
+   "file": "audio/fragments/pu-doors-closing.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-arrived",
+   "lang": "pu",
+   "text": "已到达",
+   "file": "audio/fragments/pu-arrived.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-terminus",
+   "lang": "pu",
+   "text": "終點站",
+   "file": "audio/fragments/pu-terminus.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-mind-gap",
+   "lang": "pu",
+   "text": "请小心月台空隙",
+   "file": "audio/fragments/pu-mind-gap.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-ADM",
+   "lang": "pu",
+   "text": "金钟",
+   "file": "audio/fragments/pu-station-ADM.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-CAB",
+   "lang": "pu",
+   "text": "铜锣湾",
+   "file": "audio/fragments/pu-station-CAB.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-CEN",
+   "lang": "pu",
+   "text": "中环",
+   "file": "audio/fragments/pu-station-CEN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-CHH",
+   "lang": "pu",
+   "text": "彩虹",
+   "file": "audio/fragments/pu-station-CHH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-CHW",
+   "lang": "pu",
+   "text": "柴湾",
+   "file": "audio/fragments/pu-station-CHW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-CSW",
+   "lang": "pu",
+   "text": "长沙湾",
+   "file": "audio/fragments/pu-station-CSW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-DIH",
+   "lang": "pu",
+   "text": "钻石山",
+   "file": "audio/fragments/pu-station-DIH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-FAN",
+   "lang": "pu",
+   "text": "粉岭",
+   "file": "audio/fragments/pu-station-FAN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-FOH",
+   "lang": "pu",
+   "text": "炮台山",
+   "file": "audio/fragments/pu-station-FOH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-FOT",
+   "lang": "pu",
+   "text": "火炭",
+   "file": "audio/fragments/pu-station-FOT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-FUT",
+   "lang": "pu",
+   "text": "福田",
+   "file": "audio/fragments/pu-station-FUT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-HFC",
+   "lang": "pu",
+   "text": "杏花村",
+   "file": "audio/fragments/pu-station-HFC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-HKU",
+   "lang": "pu",
+   "text": "香港大学",
+   "file": "audio/fragments/pu-station-HKU.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-HOK",
+   "lang": "pu",
+   "text": "香港",
+   "file": "audio/fragments/pu-station-HOK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-HUH",
+   "lang": "pu",
+   "text": "红磡",
+   "file": "audio/fragments/pu-station-HUH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-JOR",
+   "lang": "pu",
+   "text": "佐敦",
+   "file": "audio/fragments/pu-station-JOR.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-KET",
+   "lang": "pu",
+   "text": "坚尼地城",
+   "file": "audio/fragments/pu-station-KET.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-KOB",
+   "lang": "pu",
+   "text": "九龙湾",
+   "file": "audio/fragments/pu-station-KOB.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-KOT",
+   "lang": "pu",
+   "text": "九龙塘",
+   "file": "audio/fragments/pu-station-KOT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-KOW",
+   "lang": "pu",
+   "text": "九龙",
+   "file": "audio/fragments/pu-station-KOW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-KWF",
+   "lang": "pu",
+   "text": "葵芳",
+   "file": "audio/fragments/pu-station-KWF.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-KWH",
+   "lang": "pu",
+   "text": "葵兴",
+   "file": "audio/fragments/pu-station-KWH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-KWT",
+   "lang": "pu",
+   "text": "观塘",
+   "file": "audio/fragments/pu-station-KWT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-LAK",
+   "lang": "pu",
+   "text": "茘景",
+   "file": "audio/fragments/pu-station-LAK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-LAT",
+   "lang": "pu",
+   "text": "蓝田",
+   "file": "audio/fragments/pu-station-LAT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-LCK",
+   "lang": "pu",
+   "text": "茘枝角",
+   "file": "audio/fragments/pu-station-LCK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-LMC",
+   "lang": "pu",
+   "text": "落马洲",
+   "file": "audio/fragments/pu-station-LMC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-LOF",
+   "lang": "pu",
+   "text": "乐富",
+   "file": "audio/fragments/pu-station-LOF.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-LOW",
+   "lang": "pu",
+   "text": "罗湖",
+   "file": "audio/fragments/pu-station-LOW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-MEF",
+   "lang": "pu",
+   "text": "美孚",
+   "file": "audio/fragments/pu-station-MEF.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-MKK",
+   "lang": "pu",
+   "text": "旺角东",
+   "file": "audio/fragments/pu-station-MKK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-MOK",
+   "lang": "pu",
+   "text": "旺角",
+   "file": "audio/fragments/pu-station-MOK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-NAC",
+   "lang": "pu",
+   "text": "南昌",
+   "file": "audio/fragments/pu-station-NAC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-NOP",
+   "lang": "pu",
+   "text": "北角",
+   "file": "audio/fragments/pu-station-NOP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-NTK",
+   "lang": "pu",
+   "text": "牛头角",
+   "file": "audio/fragments/pu-station-NTK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-OLY",
+   "lang": "pu",
+   "text": "奥运",
+   "file": "audio/fragments/pu-station-OLY.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-PRE",
+   "lang": "pu",
+   "text": "太子",
+   "file": "audio/fragments/pu-station-PRE.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-QUB",
+   "lang": "pu",
+   "text": "鲗鱼涌",
+   "file": "audio/fragments/pu-station-QUB.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-SHS",
+   "lang": "pu",
+   "text": "上水",
+   "file": "audio/fragments/pu-station-SHS.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-SHT",
+   "lang": "pu",
+   "text": "沙田",
+   "file": "audio/fragments/pu-station-SHT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-SHW",
+   "lang": "pu",
+   "text": "上环",
+   "file": "audio/fragments/pu-station-SHW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-SKM",
+   "lang": "pu",
+   "text": "石硤尾",
+   "file": "audio/fragments/pu-station-SKM.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-SKW",
+   "lang": "pu",
+   "text": "筲箕湾",
+   "file": "audio/fragments/pu-station-SKW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-SSP",
+   "lang": "pu",
+   "text": "深水埗",
+   "file": "audio/fragments/pu-station-SSP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-SUN",
+   "lang": "pu",
+   "text": "欣澳",
+   "file": "audio/fragments/pu-station-SUN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-SWH",
+   "lang": "pu",
+   "text": "西湾河",
+   "file": "audio/fragments/pu-station-SWH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-SYP",
+   "lang": "pu",
+   "text": "西营盤",
+   "file": "audio/fragments/pu-station-SYP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-SZN",
+   "lang": "pu",
+   "text": "深圳北",
+   "file": "audio/fragments/pu-station-SZN.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TAK",
+   "lang": "pu",
+   "text": "太古",
+   "file": "audio/fragments/pu-station-TAK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TAP",
+   "lang": "pu",
+   "text": "大埔墟",
+   "file": "audio/fragments/pu-station-TAP.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TAW",
+   "lang": "pu",
+   "text": "大围",
+   "file": "audio/fragments/pu-station-TAW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TCE",
+   "lang": "pu",
+   "text": "东涌东",
+   "file": "audio/fragments/pu-station-TCE.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TCW",
+   "lang": "pu",
+   "text": "东涌西",
+   "file": "audio/fragments/pu-station-TCW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TIH",
+   "lang": "pu",
+   "text": "天后",
+   "file": "audio/fragments/pu-station-TIH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TIK",
+   "lang": "pu",
+   "text": "调景岭",
+   "file": "audio/fragments/pu-station-TIK.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TST",
+   "lang": "pu",
+   "text": "尖沙咀",
+   "file": "audio/fragments/pu-station-TST.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TSW",
+   "lang": "pu",
+   "text": "荃湾",
+   "file": "audio/fragments/pu-station-TSW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TSY",
+   "lang": "pu",
+   "text": "青衣",
+   "file": "audio/fragments/pu-station-TSY.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TUC",
+   "lang": "pu",
+   "text": "东涌",
+   "file": "audio/fragments/pu-station-TUC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TWH",
+   "lang": "pu",
+   "text": "大窩口",
+   "file": "audio/fragments/pu-station-TWH.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-TWO",
+   "lang": "pu",
+   "text": "太和",
+   "file": "audio/fragments/pu-station-TWO.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-UNI",
+   "lang": "pu",
+   "text": "大学",
+   "file": "audio/fragments/pu-station-UNI.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-WAC",
+   "lang": "pu",
+   "text": "湾仔",
+   "file": "audio/fragments/pu-station-WAC.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-WEW",
+   "lang": "pu",
+   "text": "香港西九龙",
+   "file": "audio/fragments/pu-station-WEW.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-WHA",
+   "lang": "pu",
+   "text": "黃埔",
+   "file": "audio/fragments/pu-station-WHA.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-WTS",
+   "lang": "pu",
+   "text": "黃大仙",
+   "file": "audio/fragments/pu-station-WTS.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-YAT",
+   "lang": "pu",
+   "text": "油塘",
+   "file": "audio/fragments/pu-station-YAT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-station-YMT",
+   "lang": "pu",
+   "text": "油麻地",
+   "file": "audio/fragments/pu-station-YMT.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-line-EAL",
+   "lang": "pu",
+   "text": "东铁线",
+   "file": "audio/fragments/pu-line-EAL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-line-TCL",
+   "lang": "pu",
+   "text": "东涌线",
+   "file": "audio/fragments/pu-line-TCL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-line-TWL",
+   "lang": "pu",
+   "text": "荃湾线",
+   "file": "audio/fragments/pu-line-TWL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-line-KTL",
+   "lang": "pu",
+   "text": "观塘线",
+   "file": "audio/fragments/pu-line-KTL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-line-ISL",
+   "lang": "pu",
+   "text": "港島线",
+   "file": "audio/fragments/pu-line-ISL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-line-TML",
+   "lang": "pu",
+   "text": "屯马线",
+   "file": "audio/fragments/pu-line-TML.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-line-TKL",
+   "lang": "pu",
+   "text": "将军澳线",
+   "file": "audio/fragments/pu-line-TKL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-line-SIL",
+   "lang": "pu",
+   "text": "南港島线",
+   "file": "audio/fragments/pu-line-SIL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-line-AEL",
+   "lang": "pu",
+   "text": "机场快线",
+   "file": "audio/fragments/pu-line-AEL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-line-DRL",
+   "lang": "pu",
+   "text": "迪士尼线",
+   "file": "audio/fragments/pu-line-DRL.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-line-HSR",
+   "lang": "pu",
+   "text": "高铁",
+   "file": "audio/fragments/pu-line-HSR.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-door-left",
+   "lang": "zh",
+   "text": "車門將會喺左邊打開",
+   "file": "audio/fragments/zh-door-left.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-door-left",
+   "lang": "pu",
+   "text": "车门将会在左边打开",
+   "file": "audio/fragments/pu-door-left.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-door-left",
+   "lang": "en",
+   "text": "Doors will open on the left",
+   "file": "audio/fragments/en-door-left.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-door-right",
+   "lang": "zh",
+   "text": "車門將會喺右邊打開",
+   "file": "audio/fragments/zh-door-right.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-door-right",
+   "lang": "pu",
+   "text": "车门将会在右边打开",
+   "file": "audio/fragments/pu-door-right.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-door-right",
+   "lang": "en",
+   "text": "Doors will open on the right",
+   "file": "audio/fragments/en-door-right.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-please-exit",
+   "lang": "zh",
+   "text": "請所有乘客落車",
+   "file": "audio/fragments/zh-please-exit.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-please-exit",
+   "lang": "pu",
+   "text": "请所有乘客下车",
+   "file": "audio/fragments/pu-please-exit.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-please-exit",
+   "lang": "en",
+   "text": "Please exit the train",
+   "file": "audio/fragments/en-please-exit.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-thank-you",
+   "lang": "zh",
+   "text": "多謝乘搭",
+   "file": "audio/fragments/zh-thank-you.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-thank-you",
+   "lang": "pu",
+   "text": "谢谢乘搭",
+   "file": "audio/fragments/pu-thank-you.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-thank-you",
+   "lang": "en",
+   "text": "Thank you for travelling with us",
+   "file": "audio/fragments/en-thank-you.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-interchange-towards",
+   "lang": "zh",
+   "text": "往",
+   "file": "audio/fragments/zh-interchange-towards.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-interchange-towards",
+   "lang": "pu",
+   "text": "往",
+   "file": "audio/fragments/pu-interchange-towards.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-interchange-towards",
+   "lang": "en",
+   "text": "for",
+   "file": "audio/fragments/en-interchange-towards.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-interchange-ael",
+   "lang": "zh",
+   "text": "前往機場及博覽館嘅乘客，請轉乘機場快綫",
+   "file": "audio/fragments/zh-interchange-ael.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-interchange-ael",
+   "lang": "pu",
+   "text": "前往机场及博览馆的乘客，请转乘机场快线",
+   "file": "audio/fragments/pu-interchange-ael.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-interchange-ael",
+   "lang": "en",
+   "text": "Passengers travelling to the Airport and AsiaWorld-Expo, please change for the Airport Express",
+   "file": "audio/fragments/en-interchange-ael.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-interchange-hsr-walk",
+   "lang": "zh",
+   "text": "前往高鐵站嘅乘客，請步行前往香港西九龍站",
+   "file": "audio/fragments/zh-interchange-hsr-walk.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-interchange-hsr-walk",
+   "lang": "pu",
+   "text": "前往高铁站的乘客，请步行前往香港西九龙站",
+   "file": "audio/fragments/pu-interchange-hsr-walk.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-interchange-hsr-walk",
+   "lang": "en",
+   "text": "Passengers travelling to the High Speed Rail station, please walk to Hong Kong West Kowloon Station",
+   "file": "audio/fragments/en-interchange-hsr-walk.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-platform-arriving",
+   "lang": "zh",
+   "text": "列車即將到達",
+   "file": "audio/fragments/zh-platform-arriving.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-platform-arriving",
+   "lang": "pu",
+   "text": "列车即将到达",
+   "file": "audio/fragments/pu-platform-arriving.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-platform-arriving",
+   "lang": "en",
+   "text": "The train is now arriving at",
+   "file": "audio/fragments/en-platform-arriving.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-platform-1",
+   "lang": "zh",
+   "text": "一號月台",
+   "file": "audio/fragments/zh-platform-1.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-platform-1",
+   "lang": "pu",
+   "text": "一号站台",
+   "file": "audio/fragments/pu-platform-1.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-platform-1",
+   "lang": "en",
+   "text": "Platform 1",
+   "file": "audio/fragments/en-platform-1.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-platform-2",
+   "lang": "zh",
+   "text": "二號月台",
+   "file": "audio/fragments/zh-platform-2.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-platform-2",
+   "lang": "pu",
+   "text": "二号站台",
+   "file": "audio/fragments/pu-platform-2.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-platform-2",
+   "lang": "en",
+   "text": "Platform 2",
+   "file": "audio/fragments/en-platform-2.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-platform-3",
+   "lang": "zh",
+   "text": "三號月台",
+   "file": "audio/fragments/zh-platform-3.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-platform-3",
+   "lang": "pu",
+   "text": "三号站台",
+   "file": "audio/fragments/pu-platform-3.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-platform-3",
+   "lang": "en",
+   "text": "Platform 3",
+   "file": "audio/fragments/en-platform-3.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-platform-4",
+   "lang": "zh",
+   "text": "四號月台",
+   "file": "audio/fragments/zh-platform-4.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-platform-4",
+   "lang": "pu",
+   "text": "四号站台",
+   "file": "audio/fragments/pu-platform-4.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-platform-4",
+   "lang": "en",
+   "text": "Platform 4",
+   "file": "audio/fragments/en-platform-4.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-not-in-service",
+   "lang": "zh",
+   "text": "呢班列車不載客，請勿上車",
+   "file": "audio/fragments/zh-not-in-service.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-not-in-service",
+   "lang": "pu",
+   "text": "这班列车不载客，请勿上车",
+   "file": "audio/fragments/pu-not-in-service.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-not-in-service",
+   "lang": "en",
+   "text": "This train is not in service. Please do not board",
+   "file": "audio/fragments/en-not-in-service.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-platform-stand-back",
+   "lang": "zh",
+   "text": "請企喺黃線後面",
+   "file": "audio/fragments/zh-platform-stand-back.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-platform-stand-back",
+   "lang": "pu",
+   "text": "请站在黄线后面",
+   "file": "audio/fragments/pu-platform-stand-back.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-platform-stand-back",
+   "lang": "en",
+   "text": "Please stand behind the yellow line",
+   "file": "audio/fragments/en-platform-stand-back.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-please-board",
+   "lang": "zh",
+   "text": "請上車",
+   "file": "audio/fragments/zh-please-board.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-please-board",
+   "lang": "pu",
+   "text": "请上车",
+   "file": "audio/fragments/pu-please-board.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-please-board",
+   "lang": "en",
+   "text": "Please board the train",
+   "file": "audio/fragments/en-please-board.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-disruption-due-to",
+   "lang": "zh",
+   "text": "由於",
+   "file": "audio/fragments/zh-disruption-due-to.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-disruption-due-to",
+   "lang": "pu",
+   "text": "由于",
+   "file": "audio/fragments/pu-disruption-due-to.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-disruption-due-to",
+   "lang": "en",
+   "text": "Due to",
+   "file": "audio/fragments/en-disruption-due-to.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-cause-signal",
+   "lang": "zh",
+   "text": "訊號故障",
+   "file": "audio/fragments/zh-cause-signal.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-cause-signal",
+   "lang": "pu",
+   "text": "信号故障",
+   "file": "audio/fragments/pu-cause-signal.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-cause-signal",
+   "lang": "en",
+   "text": "a signalling fault",
+   "file": "audio/fragments/en-cause-signal.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-cause-train",
+   "lang": "zh",
+   "text": "列車故障",
+   "file": "audio/fragments/zh-cause-train.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-cause-train",
+   "lang": "pu",
+   "text": "列车故障",
+   "file": "audio/fragments/pu-cause-train.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-cause-train",
+   "lang": "en",
+   "text": "a train fault",
+   "file": "audio/fragments/en-cause-train.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-cause-weather",
+   "lang": "zh",
+   "text": "天氣影響",
+   "file": "audio/fragments/zh-cause-weather.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-cause-weather",
+   "lang": "pu",
+   "text": "天气影响",
+   "file": "audio/fragments/pu-cause-weather.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-cause-weather",
+   "lang": "en",
+   "text": "adverse weather",
+   "file": "audio/fragments/en-cause-weather.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-cause-data",
+   "lang": "zh",
+   "text": "未能更新列車預測",
+   "file": "audio/fragments/zh-cause-data.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-cause-data",
+   "lang": "pu",
+   "text": "未能更新列车预测",
+   "file": "audio/fragments/pu-cause-data.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-cause-data",
+   "lang": "en",
+   "text": "a loss of train prediction data",
+   "file": "audio/fragments/en-cause-data.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-impact-disrupted",
+   "lang": "zh",
+   "text": "列車服務受阻",
+   "file": "audio/fragments/zh-impact-disrupted.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-impact-disrupted",
+   "lang": "pu",
+   "text": "列车服务受阻",
+   "file": "audio/fragments/pu-impact-disrupted.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-impact-disrupted",
+   "lang": "en",
+   "text": "train services are disrupted",
+   "file": "audio/fragments/en-impact-disrupted.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-impact-delayed",
+   "lang": "zh",
+   "text": "班次將會延誤",
+   "file": "audio/fragments/zh-impact-delayed.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-impact-delayed",
+   "lang": "pu",
+   "text": "班次将会延误",
+   "file": "audio/fragments/pu-impact-delayed.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-impact-delayed",
+   "lang": "en",
+   "text": "train services will be delayed",
+   "file": "audio/fragments/en-impact-delayed.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-advice-allow-time",
+   "lang": "zh",
+   "text": "請預留充裕時間",
+   "file": "audio/fragments/zh-advice-allow-time.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-advice-allow-time",
+   "lang": "pu",
+   "text": "请预留充裕时间",
+   "file": "audio/fragments/pu-advice-allow-time.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-advice-allow-time",
+   "lang": "en",
+   "text": "Please allow extra time for your journey",
+   "file": "audio/fragments/en-advice-allow-time.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-advice-other-transport",
+   "lang": "zh",
+   "text": "請轉乘其他交通工具",
+   "file": "audio/fragments/zh-advice-other-transport.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-advice-other-transport",
+   "lang": "pu",
+   "text": "请转乘其他交通工具",
+   "file": "audio/fragments/pu-advice-other-transport.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-advice-other-transport",
+   "lang": "en",
+   "text": "Please use alternative transport",
+   "file": "audio/fragments/en-advice-other-transport.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-advice-check-screen",
+   "lang": "zh",
+   "text": "請留意畫面指示",
+   "file": "audio/fragments/zh-advice-check-screen.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-advice-check-screen",
+   "lang": "pu",
+   "text": "请留意画面指示",
+   "file": "audio/fragments/pu-advice-check-screen.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-advice-check-screen",
+   "lang": "en",
+   "text": "Please check the screen for options",
+   "file": "audio/fragments/en-advice-check-screen.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "zh-direction",
+   "lang": "zh",
+   "text": "方向",
+   "file": "audio/fragments/zh-direction.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "pu-direction",
+   "lang": "pu",
+   "text": "方向",
+   "file": "audio/fragments/pu-direction.mp3",
+   "status": "ready"
+  },
+  {
+   "id": "en-direction",
+   "lang": "en",
+   "text": "bound",
+   "file": "audio/fragments/en-direction.mp3",
+   "status": "ready"
+  }
+ ]
+}

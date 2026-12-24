@@ -1,0 +1,37 @@
+# Secrets / credentials — never commit
+.env
+.env.*
+!.env.example
+.secrets*
+*secret*
+*credential*
+*.pem
+*.key
+*.p12
+id_rsa*
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Dependencies / caches
+node_modules/
+__pycache__/
+*.pyc
+.pylibs/
+.cache/
+
+# Large source data — re-download from Geofabrik instead of committing
+# (tools/hong-kong-latest.osm.pbf is ~37 MB; see OPEN_SOURCE.md)
+*.osm.pbf
+tools/*.pbf
+
+# Local test output / screenshots
+tests/*.png
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp

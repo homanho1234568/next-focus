@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Homanho123
+Copyright (c) 2026 Homan Ho (homanho)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,19 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Third-party components and data bundled with or used by this project are NOT
+covered by the licence above. They remain under their own licences; see
+THIRD_PARTY_NOTICES.md. In particular:
+
+- Train models and station textures adapted from Minecraft Transit Railway
+  (MIT License, Copyright (c) 2022 Jonathan Ho) — separate notice in
+  THIRD_PARTY_NOTICES.md.
+- three.js (MIT License, Copyright (c) 2010-2023 three.js authors) —
+  see vendor/THREE-LICENSE.txt.
+- Map/alignment data derived from OpenStreetMap (© OpenStreetMap
+  contributors, ODbL 1.0).
+- Announcement audio fragments generated with Fish Audio voice models —
+  see the rights caveat in THIRD_PARTY_NOTICES.md before redistributing.
