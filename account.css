@@ -3,9 +3,9 @@
    Dark --ux-* tokens mapped onto the Next Focus navy theme. */
 .account-sheet, .header-account {
   color-scheme: dark;
-  --ux-page: var(--navy);
-  --ux-surface: var(--navy-2);
-  --ux-surface-2: #123152;
+  --ux-page: #050f1c;
+  --ux-surface: #0a1c30;
+  --ux-surface-2: #0f2742;
   --ux-surface-3: #1a3d63;
   --ux-ink: #ffffff;
   --ux-ink-2: #c7dcee;

@@ -750,3 +750,66 @@ summary:focus-visible {
   .duration-controls input[type="range"] { flex-basis: calc(100% - 108px); }
   .duration-number-wrap { margin-left: auto; }
 }
+
+/* ---- v49 getdesign.md optimisation ------------------------------------
+   Reference: getdesign.md DESIGN.md format, Linear analysis principles
+   adapted (not copied): near-black canvas, hairline borders, one accent,
+   4/8/12/16/24/32 spacing, tight display tracking, quiet elevation.
+   Next Focus keeps its navy + line-colour identity. The top-left arrival
+   screen (.pids / route strip) is intentionally untouched. */
+:root{
+  --canvas:#050f1c; --surface-1:#0a1c30; --surface-2:#0f2742;
+  --hairline:rgba(159,211,242,.16); --hairline-strong:rgba(159,211,242,.32);
+  --ink-on-dark:#f4f8fb; --ink-muted-dark:#b9d2e4; --ink-subtle-dark:#7f9db4;
+  --radius-md:8px; --radius-lg:12px; --radius-xl:16px;
+  --ease-out:cubic-bezier(.2,.8,.2,1);
+}
+body{background:var(--canvas);letter-spacing:-.01em}
+.topbar{background:rgba(5,15,28,.92);border-bottom:1px solid var(--hairline);backdrop-filter:blur(14px)}
+.brand-name{letter-spacing:.08em}
+.brand-sub{letter-spacing:.18em;color:var(--ink-subtle-dark)}
+main{max-width:920px}
+.hero{padding:32px 24px 24px}
+.hero-kicker{letter-spacing:.28em;font-size:11px;color:var(--line)}
+.hero-title{letter-spacing:-.035em;font-weight:700;line-height:1.05}
+.hero-sub{color:var(--ink-muted-dark);font-size:16px;line-height:1.55}
+.how-grid{gap:12px}
+.how-card{background:var(--surface-1);border:1px solid var(--hairline);border-radius:var(--radius-lg);padding:16px;box-shadow:none}
+.how-card strong{letter-spacing:-.01em}
+.how-card span{color:var(--ink-muted-dark)}
+.panel{background:var(--surface-1);color:var(--ink-on-dark);border:1px solid var(--hairline);border-radius:var(--radius-xl);box-shadow:none;margin:16px 16px 0;padding:24px}
+.panel-head h2,.screen-head h2{letter-spacing:-.02em;font-weight:650}
+.fineprint,.route-note,.duration-note{color:var(--ink-subtle-dark)}
+.stat{background:var(--surface-2);border:1px solid var(--hairline);border-radius:var(--radius-lg);padding:16px 8px}
+.stat-num{letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat-label{color:var(--ink-subtle-dark)}
+.primary-btn{background:var(--line);color:#04121f;border:1px solid transparent;border-radius:var(--radius-md);font-weight:650;letter-spacing:-.01em;transition:background .18s var(--ease-out),transform .12s var(--ease-out)}
+.primary-btn:hover{background:#7cc9ef}
+.hero-start{background:#f4f8fb;color:#04121f;border-radius:var(--radius-md);padding:14px 44px}
+.hero-start:hover{background:#fff}
+.secondary-btn{background:transparent;border:1px solid var(--hairline-strong);color:var(--ink-on-dark);border-radius:var(--radius-md)}
+.ghost-btn{border-color:var(--hairline-strong);border-radius:var(--radius-md)}
+.ghost-btn.small{color:var(--ink-on-dark)}
+.route-chip,.mode-btn,.duration-preset,.duration-step,.sound-btn{background:var(--surface-2);border:1px solid var(--hairline);color:var(--ink-on-dark);border-radius:var(--radius-lg);transition:border-color .18s var(--ease-out),background .18s var(--ease-out)}
+.route-chip .chip-route,.mode-btn span{color:var(--ink-subtle-dark)}
+.route-chip[aria-checked="true"],.mode-btn.active{border-color:var(--line);background:rgba(83,183,232,.14)}
+.mode-btn .mode-title{color:var(--ink-on-dark)}
+.duration-value{color:var(--ink-on-dark);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.duration-preset.active{background:var(--line);border-color:var(--line);color:#04121f}
+.task-label{letter-spacing:-.01em}
+.task-input,.board-select,.quality-select,.duration-number-wrap input{background:var(--canvas);border:1px solid var(--hairline-strong);color:var(--ink-on-dark);border-radius:var(--radius-md)}
+.task-input:focus{border-color:var(--line);background:var(--canvas);box-shadow:0 0 0 3px rgba(83,183,232,.22)}
+.more-settings{border-top:1px solid var(--hairline)}
+.timer{letter-spacing:-.04em}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+@media (max-width:560px){.panel{padding:20px 16px;margin:12px 12px 0}.hero{padding:24px 16px 16px}.stats-grid{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){.primary-btn,.route-chip,.mode-btn{transition:none}}
+.screen{background:var(--canvas);color:var(--ink-on-dark);min-height:calc(100dvh - 64px)}
+.screen-head{color:var(--ink-on-dark);padding:16px}
+.route-card{background:var(--surface-2)!important;border:1px solid var(--hairline)!important;color:var(--ink-on-dark)!important;border-radius:var(--radius-lg)!important;box-shadow:none!important}
+.route-card[aria-checked="true"]{border-color:var(--line)!important;background:rgba(83,183,232,.14)!important}
+.route-card .chip-route,.route-card small{color:var(--ink-subtle-dark)!important}
+.route-chip{background:var(--surface-2);border:1px solid var(--hairline);color:var(--ink-on-dark);border-radius:var(--radius-lg)}
+.route-chip:disabled{opacity:.72;background:var(--surface-2);color:var(--ink-muted-dark)}
+.route-chip.locked{opacity:.78;background:var(--surface-2)}
+.route-chip.locked .chip-line{color:var(--ink-muted-dark)}
