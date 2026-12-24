@@ -1,4 +1,4 @@
-// Next Focus account sheet (v46): real accounts via auth-worker.js
+// Next Focus account sheet (v46): real accounts via worker/auth-worker.js
 // (Worker + D1). Access token lives in memory only; the rotating
 // refresh token is an HttpOnly cookie. Login syncs tickets, unlocks,
 // sessions and settings across devices. Social sign-in and passkey
