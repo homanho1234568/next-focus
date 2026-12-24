@@ -55,6 +55,7 @@ async () => {
   const metadata = {
     main_module: 'worker.js',
     compatibility_date: '2026-01-01',
+    keep_bindings: ['secret_text'],
     bindings: [
       {type:'d1', name:'DB', id: db.uuid},
       {type:'secret_text', name:'AUTH_SECRET', text:%s},

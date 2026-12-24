@@ -17,7 +17,11 @@
 
 ## 啟用 Google／Apple 登入（需要 Homan 提供 credentials）
 
-將以下 key 加入本機 `.secrets.json`（gitignored，唔好入 repo），再行
+完整逐步指南（Google Cloud 建 OAuth client、Apple Services ID、redirect URI、
+安全入法）見 `docs/OAUTH-SETUP.md`。credentials 唔好貼入對話或 repo：
+可以直接喺 Cloudflare Dashboard 嘅 Worker `next-focus-auth` Settings →
+Variables and Secrets 入 Secret（部署已加 `keep_bindings`，唔會被洗走），
+或者將以下 key 加入本機 `.secrets.json`（gitignored，唔好入 repo），再行
 `python3 worker/deploy.py`，Worker 會自動加做 secret bindings，介面即顯示可用：
 
 - Google（Google Cloud Console 建立 OAuth 2.0 Web client）：
