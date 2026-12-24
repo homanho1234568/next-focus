@@ -1,7 +1,7 @@
 // Next Focus - app logic: focus sessions (classic + real train), sound,
 // announcements, real-time MTR data, PWA install.
 import { createScene } from './scene.js?v=48';
-const BUILD = 'v49';
+const BUILD = 'v51';
 import { createAudio } from './audio.js?v=48';
 
 const L = window.NextFocusLogic;

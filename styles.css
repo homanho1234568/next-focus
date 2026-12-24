@@ -813,3 +813,127 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .route-chip:disabled{opacity:.72;background:var(--surface-2);color:var(--ink-muted-dark)}
 .route-chip.locked{opacity:.78;background:var(--surface-2)}
 .route-chip.locked .chip-line{color:var(--ink-muted-dark)}
+
+/* ---- v50 pure white scheme -------------------------------------------
+   Homan: pure white web interface. White canvas/surfaces, dark ink,
+   hairline borders, route colour is the only accent. 3D scene and
+   top-left arrival screen layout (.pids / route strip) untouched. */
+:root{
+  --canvas:#ffffff; --surface-1:#ffffff; --surface-2:#ffffff;
+  --hairline:#e5e7eb; --hairline-strong:#d1d5db;
+  --ink:#111111; --muted:#5f6368; --bg:#ffffff; --paper:#ffffff;
+  --ink-on-dark:#111111; --ink-muted-dark:#5f6368; --ink-subtle-dark:#80868b;
+  --navy:#111111; --navy-2:#111111;
+}
+html,body,#appShell{background:#ffffff;color:#111111}
+body[data-screen="focus"] #appShell{background:#ffffff}
+.topbar{background:rgba(255,255,255,.96);color:#111111;border-bottom:1px solid var(--hairline)}
+.brand-name{color:#111111}
+.brand-sub{color:#80868b}
+.brand-mark{background:var(--line)}
+.ghost-btn{color:#111111;border-color:var(--hairline-strong);background:#ffffff}
+.ghost-btn.small{color:#111111}
+.ticket-balance{background:#ffffff;color:#111111;border:1px solid var(--hairline-strong)}
+.ticket-balance:active{background:#ffffff}
+.ticket-unit{color:#80868b}
+.ticket-icon::before,.ticket-icon::after{background:#ffffff}
+.screen{background:#ffffff;color:#111111}
+.screen-head{color:#111111}
+.hero{background:#ffffff;color:#111111;border:1px solid var(--hairline);border-radius:16px}
+.hero-kicker{color:var(--line)}
+.hero-title{color:#111111}
+.hero-sub{color:#5f6368}
+.hero-line::before{background:var(--line)}
+.hero-line span{background:#ffffff;border-color:var(--line)}
+.hero-start{background:var(--line);color:#111111;border:1px solid transparent}
+.hero-start:hover{background:var(--line)}
+.how-card{background:#ffffff;border:1px solid var(--hairline);color:#111111}
+.how-card span{color:#5f6368}
+.panel{background:#ffffff;color:#111111;border:1px solid var(--hairline);box-shadow:none}
+.stat{background:#ffffff;border:1px solid var(--hairline)}
+.stat-label,.fineprint,.route-note,.duration-note,.footer{color:#80868b}
+.primary-btn{background:var(--line);color:#111111;border:1px solid transparent}
+.primary-btn:hover{background:var(--line)}
+.secondary-btn{background:#ffffff;border:1px solid var(--hairline-strong);color:#111111}
+.danger-btn{background:#ffffff}
+.route-chip,.mode-btn,.duration-preset,.duration-step,.sound-btn,.train-row,.seat-btn{
+  background:#ffffff;border:1px solid var(--hairline-strong);color:#111111}
+.route-chip .chip-route,.mode-btn span,.route-card .chip-route,.route-card small{color:#80868b!important}
+.route-chip[aria-checked="true"],.mode-btn.active,.route-card[aria-checked="true"]{
+  border-color:var(--line)!important;background:#ffffff!important;box-shadow:inset 0 0 0 1px var(--line)}
+.route-card{background:#ffffff!important;border:1px solid var(--hairline-strong)!important;color:#111111!important;box-shadow:none!important}
+.route-chip:disabled,.route-chip.locked{background:#ffffff;color:#80868b}
+.route-chip.locked .chip-line{color:#80868b}
+.mode-btn .mode-title,.duration-value{color:#111111}
+.duration-preset.active{background:var(--line);border-color:var(--line);color:#111111}
+.duration-picker,.real-panel,.unlock-box,.ticket,.seat-car{background:#ffffff;border:1px solid var(--hairline-strong)}
+.task-input,.board-select,.quality-select,.duration-number-wrap input{
+  background:#ffffff;border:1px solid var(--hairline-strong);color:#111111}
+.task-input:focus{border-color:var(--line);background:#ffffff;box-shadow:0 0 0 3px rgba(83,183,232,.25)}
+.more-settings{border-top:1px solid var(--hairline)}
+.rt-plat,.train-board{background:#ffffff;color:#111111;border:1px solid var(--hairline-strong)}
+.chip-price{background:#ffffff;color:#5f6368;border:1px solid var(--hairline-strong)}
+.no-pause-note{background:#ffffff;color:#5f6368;border:1px solid var(--hairline-strong)}
+.disrupt-box{background:#ffffff}
+.seat-btn[aria-checked="true"]{border-color:var(--line);background:#ffffff;box-shadow:inset 0 0 0 1px var(--line)}
+.seat-chosen{color:#111111}
+input[type="range"]{accent-color:var(--line)}
+/* Focus overlays: white pills over the 3D scene (scene itself untouched) */
+.focus-bar{background:rgba(255,255,255,.94);color:#111111;border:1px solid var(--hairline);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.focus-state{color:#5f6368}
+.focus-btn{background:#ffffff;color:#111111;border:1px solid var(--hairline-strong)}
+.focus-btn-danger{color:#d92b2b;border-color:#f0c4c4}
+.view-toggle{background:rgba(255,255,255,.94);border:1px solid var(--hairline)}
+.view-btn{color:#5f6368}
+.view-btn.active{background:var(--line);color:#111111}
+.announce-bar{background:rgba(255,255,255,.96);color:#111111;border:1px solid var(--hairline);border-left:5px solid var(--line)}
+.stage-hint,.osm-credit{background:rgba(255,255,255,.9);color:#5f6368;border:1px solid var(--hairline)}
+.screen-focus .no-pause-note{background:rgba(255,255,255,.96);color:#111111}
+.cam-btn{background:rgba(255,255,255,.94)!important;color:#111111!important;border:1px solid var(--hairline-strong)!important;box-shadow:0 4px 14px rgba(0,0,0,.12)!important}
+.cam-btn.active{background:var(--line)!important;color:#111111!important;border-color:var(--line)!important}
+.update-toast{background:#ffffff;color:#111111;border:1px solid var(--hairline-strong);box-shadow:0 16px 44px rgba(0,0,0,.14)}
+.update-toast button{background:var(--line);color:#111111}
+.update-toast .update-toast-close{background:transparent;color:#5f6368}
+.egg-toast{background:#ffffff;color:#111111;border:1px solid var(--hairline-strong);box-shadow:0 10px 30px rgba(0,0,0,.14)}
+
+/* ---- v51 pure white minimalist ---------------------------------------
+   Homan emphasis: pure white, minimalist. Decoration removed,
+   generous whitespace, minimal cards/borders. Route colour accent
+   only on selection / primary action. 3D + arrival layout untouched. */
+.topbar{border-bottom:none;padding-top:calc(18px + env(safe-area-inset-top));padding-bottom:18px}
+.ticket-balance{border:none}
+.hero{border:none;border-radius:0;padding:56px 8px 40px;margin-bottom:8px}
+.hero-title{font-size:clamp(48px,11vw,76px);margin:20px 0 16px}
+.hero-sub{font-size:17px;margin-bottom:28px}
+.hero-line{margin:32px 0 36px}
+.hero-start{padding:16px 56px;border-radius:999px}
+.how-grid{gap:32px;margin-top:48px}
+.how-card{border:none;border-radius:0;padding:0}
+.panel{border:none;border-radius:0;margin:40px 8px 0;padding:8px}
+.panel-head h2,.screen-head h2{font-size:24px}
+.screen-head{margin:24px 8px 32px}
+.stat{border:none;padding:24px 8px}
+.stats-grid{gap:24px;margin-top:24px}
+.route-chip,.mode-btn,.duration-preset,.sound-btn,.train-row,.seat-btn,.route-card{
+  border:none!important;border-radius:0!important;background:#ffffff!important;box-shadow:none!important}
+.route-chip,.route-card{padding:14px 4px}
+.route-chip[aria-checked="true"],.route-card[aria-checked="true"],.mode-btn.active{
+  box-shadow:inset 0 -3px 0 var(--line)!important}
+.mode-btn{padding:16px 4px}
+.duration-picker,.real-panel,.unlock-box,.ticket,.seat-car{border:none;padding:8px 0}
+.duration-preset{padding:10px 6px;color:#80868b}
+.duration-preset.active{background:#ffffff;color:#111111;box-shadow:inset 0 -3px 0 var(--line)}
+.duration-step{border:none;background:#ffffff}
+.task-input,.board-select,.quality-select,.duration-number-wrap input{
+  border:none;border-bottom:1px solid #e5e7eb;border-radius:0;padding-left:2px}
+.task-input:focus{box-shadow:none;border-bottom:2px solid var(--line)}
+.secondary-btn,.ghost-btn,.danger-btn{border:none;background:#ffffff}
+.more-settings{border-top:none;margin-top:32px}
+.sound-row{border-top:none}
+.rt-row,.history li{border-top:none;padding:14px 2px}
+.rt-plat,.train-board{border:none}
+.chip-price{border:none;padding-left:0}
+.no-pause-note{border:none;padding-left:0}
+.footer{margin:64px 8px 0}
+main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+@media (max-width:560px){.hero{padding:40px 4px 32px}.panel{margin:32px 4px 0;padding:4px}.how-grid{gap:24px}}

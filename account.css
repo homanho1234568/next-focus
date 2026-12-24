@@ -425,3 +425,35 @@ body.account-open { overflow: hidden; }
 .settings-row small { display: block; color: #b9d6ea; margin-top: 2px; }
 .settings-row .auth-btn { min-height: 40px; padding: 8px 14px; flex: none; }
 .account-sheet [hidden] { display: none !important; }
+
+/* ---- v50 pure white account sheet ---- */
+.account-sheet,.header-account{
+  color-scheme:light;
+  --ux-page:#ffffff; --ux-surface:#ffffff; --ux-surface-2:#ffffff; --ux-surface-3:#ffffff;
+  --ux-ink:#111111; --ux-ink-2:#5f6368; --ux-ink-3:#80868b;
+  --ux-line:#e5e7eb; --ux-line-2:#d1d5db;
+  --ux-accent-soft:rgba(83,183,232,.16); --ux-accent-ink:#111111;
+  --ux-mint:#00a651; --ux-danger:#d92b2b;
+  --ux-shadow:rgba(0,0,0,.10); --ux-shadow-strong:rgba(0,0,0,.16);
+}
+.account-overlay{background:rgba(17,17,17,.32)}
+.account-sheet{background:#ffffff;color:#111111;border:1px solid #e5e7eb;box-shadow:0 -18px 50px rgba(0,0,0,.14)}
+.header-account .u408-av{background:#ffffff;border:1px solid #e5e7eb}
+.account-close{border:1px solid #d1d5db;background:#ffffff;color:#111111}
+.account-disclaimer{background:#ffffff;border:1px solid #d1d5db;color:#5f6368}
+.account-sec>p,.account-help,.auth-change label,.auth-email-label,.settings-row small{color:#5f6368}
+.account-status{color:#111111}
+.auth-btn{background:#ffffff;color:#111111;border:1px solid #d1d5db}
+.auth-btn:hover:not(:disabled){background:#ffffff;border-color:var(--line)}
+.auth-change input,.auth-email-label input,.settings-row{background:#ffffff;color:#111111;border:1px solid #d1d5db}
+.u408-m{background:#ffffff!important;color:#111111!important;border:1px solid #e5e7eb}
+
+/* ---- v51 pure white minimalist account ---- */
+.account-sheet{border:none;border-radius:24px 24px 0 0;padding:28px 24px calc(40px + env(safe-area-inset-bottom))}
+.account-disclaimer{border:none;padding:0}
+.account-close{border:none}
+.auth-btn{border:none;background:#ffffff}
+.auth-change input,.auth-email-label input{border:none;border-bottom:1px solid #e5e7eb;border-radius:0;padding-left:2px}
+.settings-row{border:none;border-bottom:1px solid #f1f3f4;border-radius:0;padding:14px 2px}
+.header-account .u408-av{border:none}
+.u408-m{border:none!important}
