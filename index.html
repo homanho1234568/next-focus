@@ -34,7 +34,7 @@
     <div class="brand-mark" aria-hidden="true"><span></span></div>
     <div>
       <div class="brand-name">NEXT FOCUS</div>
-      <div class="brand-sub">下一站，專注 · <span id="buildVersion">v53</span></div>
+      <div class="brand-sub">下一站，專注 · <span id="buildVersion">v54</span></div>
     </div>
   </div>
   <div class="header-actions">
@@ -96,12 +96,12 @@
   <section class="screen screen-select" id="screenSelect" aria-label="選擇頁" hidden>
     <div class="screen-head">
       <button id="backToStartBtn" class="ghost-btn small" type="button">返回</button>
-      <h2>揀路線同模式</h2>
+      <h2>揀路線、列車同模式</h2>
     </div>
     <section class="panel journey-panel">
       <div class="route-picker" role="radiogroup" aria-label="選擇路線" id="routePicker"></div>
       <p class="route-note" id="routeNote"></p>
-      <p class="route-note" id="unlockLadder">解鎖新線價格按購買次序上升：第一條 1 車票、第二條 3 車票、第三條 5 車票、第四條 7 車票。經典完成得 1 車票，實時班次完成得 2 車票。</p>
+      <p class="route-note" id="unlockLadder">解鎖新線價格按購買次序上升：1、3、5、7、9、11 車票。經典完成得 1 車票，實時班次完成得 2 車票。</p>
       <div class="unlock-box" id="unlockBox" hidden>
         <p class="unlock-text" id="unlockText"></p>
         <div class="controls unlock-controls">
@@ -110,6 +110,9 @@
         </div>
       </div>
       <p class="field-msg" id="unlockMsg" role="status"></p>
+      <p class="task-label">揀列車（自由配搭，速度跟列車）</p>
+      <div class="route-picker" role="radiogroup" aria-label="選擇列車" id="trainPicker"></div>
+      <p class="field-msg" id="trainMsg" role="status"></p>
 
       <div class="mode-picker" role="radiogroup" aria-label="專注模式">
         <button id="modeClassic" type="button" class="mode-btn active" role="radio" aria-checked="true">
@@ -256,6 +259,7 @@
       <div class="focus-bar">
         <span class="focus-timer" id="timer" aria-live="off">--:--</span>
         <span class="focus-state" id="timerState">未出發</span>
+        <span class="focus-speed" id="speedKmh" hidden>0 km/h</span>
         <span class="focus-eta" id="timerEta"></span>
         <button id="pauseBtn" class="focus-btn" type="button" hidden>臨時停車</button>
         <button id="abandonBtn" class="focus-btn focus-btn-danger" type="button" hidden>放棄此程</button>

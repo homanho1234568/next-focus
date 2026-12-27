@@ -1,7 +1,7 @@
 // Next Focus - app logic: focus sessions (classic + real train), sound,
 // announcements, real-time MTR data, PWA install.
 import { createScene } from './scene.js?v=48';
-const BUILD = 'v53';
+const BUILD = 'v54';
 import { createAudio } from './audio.js?v=48';
 
 const L = window.NextFocusLogic;
@@ -25,6 +25,7 @@ const BREAK_SECONDS = TEST_SECONDS ? Math.max(3, Math.round(TEST_SECONDS / 3)) :
 const SUFFIX = TEST_SECONDS ? '-test' : '';
 const STORE_KEY = 'next-focus-sessions-v1' + SUFFIX;
 const ROUTE_KEY = 'next-focus-route-v1' + SUFFIX;
+const TRAIN_KEY = 'next-focus-train-v1' + SUFFIX;
 const TICKET_KEY = 'next-focus-tickets-v1' + SUFFIX;
 const VIEW_KEY = 'next-focus-view-v1';
 const SOUND_KEY = 'next-focus-sound-v1';
@@ -111,7 +112,7 @@ const INTERCHANGE_LINES = {
 };
 const LINE_COLORS = {
   EAL: '#53B7E8', TCL: '#F7943E', TWL: '#ED1D24', KTL: '#00AB4E',
-  ISL: '#007DC5', TML: '#923011', TKL: '#7D499D', SIL: '#CBD300',
+  ISL: '#007DC5', TML: '#923011', TKL: '#7D499D', SIL: '#CBD300', HYP: '#7C5CFF',
   AEL: '#00888A', DRL: '#F173AC'
 };
 const LINE_NAMES = {
@@ -122,7 +123,8 @@ const LINE_NAMES = {
   SIL: ['南港島綫', 'the South Island Line'],
   AEL: ['機場快綫', 'the Airport Express'],
   DRL: ['迪士尼綫', 'the Disneyland Resort Line'],
-  HSR: ['高鐵', 'the High Speed Rail']
+  HSR: ['高鐵', 'the High Speed Rail'],
+  HYP: ['Hyperloop 真空管道', 'the Hyperloop']
 };
 // Announcement template library: skeleton phrases + variable
 // fragments, sequenced Cantonese -> Putonghua -> English.
@@ -208,6 +210,13 @@ function announceDisruption(causeKey) {
 }
 
 let route = L.ROUTES.find(r => r.id === localStorage.getItem(ROUTE_KEY) && isUnlocked(r)) || L.ROUTES[0];
+// Train is independent of route: any unlocked train, any route.
+let train = (() => {
+  const saved = L.TRAINS.find(t => t.id === localStorage.getItem(TRAIN_KEY));
+  if (saved && L.trainUnlocked(saved, tickets.unlocked)) return saved;
+  const dflt = L.defaultTrainForRoute(route.id);
+  return L.trainUnlocked(dflt, tickets.unlocked) ? dflt : L.TRAINS[0];
+})();
 let pendingUnlock = null;
 let sessionId = '';
 let creditedSessionId = '';
@@ -426,6 +435,56 @@ function buildRoutePicker() {
   });
 }
 
+function buildTrainPicker() {
+  const picker = $('trainPicker');
+  if (!picker) return;
+  picker.innerHTML = '';
+  L.TRAINS.forEach(t => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'route-chip';
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', String(t.id === train.id));
+    btn.disabled = sessionActive();
+    const locked = !L.trainUnlocked(t, tickets.unlocked);
+    btn.classList.toggle('locked', locked);
+    const home = L.ROUTES.find(r => r.id === t.homeRoutes[0]);
+    btn.innerHTML =
+      '<span class="chip-line"><span class="chip-dot" style="background:' +
+      (locked ? '#9fb0bc' : t.color) + '"></span>' + t.nameZh + '</span>' +
+      '<span class="chip-route">' +
+      (t.maxSpeedKmh ? '最高 ' + t.maxSpeedKmh + ' km/h · 線性加速'
+        : '市區／近郊列車') + '</span>' +
+      (locked ? '<br><span class="chip-price">解鎖' +
+        (home ? home.lineZh : '') + '後可用</span>' : '');
+    btn.setAttribute('aria-label', locked
+      ? t.nameZh + '，未解鎖，解鎖' + (home ? home.lineZh : '') + '後可用'
+      : t.nameZh);
+    btn.addEventListener('click', () => {
+      if (locked) {
+        const target = L.ROUTES.find(r => t.homeRoutes.includes(r.id) &&
+          !isUnlocked(r));
+        if (target) askUnlock(target);
+        setMsg('trainMsg', t.nameZh + '未解鎖：先解鎖' +
+          (home ? home.lineZh : '對應路線') + '，列車會一齊解鎖。', 'error');
+        return;
+      }
+      selectTrain(t);
+    });
+    picker.appendChild(btn);
+  });
+}
+function selectTrain(t) {
+  train = t;
+  localStorage.setItem(TRAIN_KEY, t.id);
+  buildTrainPicker();
+  scene.setEnvironment(route.env, route.id, train.id);
+  setMsg('trainMsg', '已選擇列車' + t.nameZh + '，行' + route.lineZh +
+    (t.maxSpeedKmh ? '，速度線性加速至 ' + t.maxSpeedKmh + ' km/h。'
+      : '。'), 'ok');
+  render();
+}
+
 let stationEls = [];
 function buildStationLine() {
   const wrap = $('stationLine');
@@ -476,6 +535,7 @@ function selectRoute(r) {
   resetSession('idle');
   applyRouteChrome();
   buildRoutePicker();
+  buildTrainPicker();
   buildStationLine();
   buildBoardStations();
   refreshRealtime(true);
@@ -521,6 +581,7 @@ function confirmUnlock() {
   $('unlockBox').hidden = true;
   renderBalance();
   buildRoutePicker();
+  buildTrainPicker();
   selectRoute(r);
   setMsg('unlockMsg', '已解鎖' + r.lineZh + '，扣咗 ' + price + ' 車票，餘下 ' +
     tickets.balance + ' 張。下一條線解鎖價 ' + unlockPrice() + ' 車票。', 'ok');
@@ -539,7 +600,7 @@ function applyRouteChrome() {
   $('pidsDir').textContent = '往' + to.zh;
   $('routeNote').textContent = route.note || '';
   scene.setRouteColor(route.color);
-  scene.setEnvironment(route.env, route.id);
+  scene.setEnvironment(route.env, route.id, train.id);
   if (route.real === false && sessionMode === 'real' && !sessionActive()) {
     sessionMode = 'classic';
     localStorage.setItem(MODE_KEY, sessionMode);
@@ -557,7 +618,7 @@ function applyModeChrome() {
   $('modeClassic').disabled = sessionActive();
   $('modeReal').disabled = sessionActive() || route.real === false;
   $('modeReal').querySelector('span:last-child').textContent = route.real === false
-    ? '高鐵無公開實時班次，只設經典模式'
+    ? route.lineZh + '無公開實時班次，只設經典模式'
     : '完成得 2 車票 · 不能暫停';
   $('modeClassicTitle').textContent = '經典 ' + focusMinutes + ' 分鐘';
   $('realPanel').hidden = sessionMode !== 'real';
@@ -566,7 +627,7 @@ function applyModeChrome() {
 function setSessionMode(mode) {
   if (sessionActive()) return;
   if (mode === 'real' && route.real === false) {
-    setMsg('controlMsg', '高鐵跨境段無公開實時班次 API，只設經典模式，唔會扮實時。', 'error');
+    setMsg('controlMsg', route.lineZh + '無公開實時班次 API，只設經典模式，唔會扮實時。', 'error');
     return;
   }
   sessionMode = mode;
@@ -574,6 +635,7 @@ function setSessionMode(mode) {
   resetSession('idle');
   applyModeChrome();
   buildRoutePicker();
+  buildTrainPicker();
   audio.uiClick();
   if (mode === 'real') {
     loadRealTrains();
@@ -625,6 +687,7 @@ function setFocusMinutes(value) {
   // button and the focus timer all update in the same frame.
   renderDurationPicker();
   buildRoutePicker();
+  buildTrainPicker();
   render();
 }
 document.querySelectorAll('.duration-preset').forEach(btn => {
@@ -724,6 +787,8 @@ function render() {
   let sceneProgress = 0;
   let sceneMode = state;
   let velocityRatio = 0;
+  let speedKmh = 0;
+  let speedPhase = 'stopped';
   let motionPhase = 'idle';
   let waitSeconds = 0;
   let waitTotalSeconds = 0;
@@ -814,7 +879,7 @@ function render() {
   } else {
     const p = progress();
     const motion = L.classicMotion(p, route.stations.length, route.weights, duration,
-      route.line === 'HSR' ? 'hsr' : undefined);
+      train.profile);
     segProgress = motion.segmentProgress;
     segFromIndex = motion.currentIndex;
     segToIndex = motion.nextIndex;
@@ -828,6 +893,9 @@ function render() {
     sceneProgress = motion.positionProgress;
     motionPhase = state === 'paused' ? 'paused' : motion.phase;
     velocityRatio = state === 'running' ? motion.velocityRatio : 0;
+    speedKmh = state === 'running' ? (motion.speedKmh || 0) : 0;
+    speedPhase = state === 'running' ? (motion.speedPhase || 'stopped')
+      : 'stopped';
     segmentDurationSec = motion.runningSec || 0;
     if ((motion.phase === 'dwell' || motion.phase === 'departing') &&
         (state === 'running' || state === 'paused')) {
@@ -897,20 +965,27 @@ function render() {
   }
   // Main sign: current/departure station until approaching the next one;
   // the next station is always shown separately, explicitly labelled.
+  if (sceneMode === 'boarding' || sceneMode === 'waiting') {
+    speedKmh = 0; speedPhase = 'stopped';
+  }
   const sign = L.stationSignState(signPhase, signCurrentIndex, signNextIndex,
     segProgress, signEndIndex);
   shown = route.stations[sign.mainIndex];
   const labelledNext = sign.labelledNextIndex == null
     ? null : route.stations[sign.labelledNextIndex];
   const speedUnits = L.sceneSpeedUnits(route, signCurrentIndex,
-    velocityRatio, segmentDurationSec);
-  currentVelocity = Math.min(1, speedUnits / (route.line === 'HSR' ? 20 : 11));
+    velocityRatio, segmentDurationSec, train);
+  if (sessionMode === 'real' && train.maxSpeedKmh) {
+    speedKmh = velocityRatio * train.maxSpeedKmh;
+    speedPhase = velocityRatio <= 0 ? 'stopped'
+      : velocityRatio >= 0.99 ? 'cruising' : 'accelerating';
+  }
+  currentVelocity = Math.min(1, speedUnits / (train.visualMaxUnits || 11));
   audio.setRunning(state === 'running' || state === 'disrupted' ? velocityRatio : 0);
   // Soundscape follows the real alignment: tunnel reverb underground,
   // curve squeal from heading change rate, platform ambience waiting,
   // traction motor character per train type.
-  audio.setTrainType(route.id.startsWith('eal') ? 'r'
-    : route.id.startsWith('tcl') ? 'a' : 'm');
+  audio.setTrainType(train.id === 'r' ? 'r' : train.id === 'a' ? 'a' : 'm');
   {
     const motionInfo = scene.getMotionInfo();
     let curve = 0;
@@ -942,6 +1017,16 @@ function render() {
     arrived: '已到站', break: '到站轉車 · 休息中', breakDone: '休息完成'
   }[state];
   const etaEl = $('timerEta'); if (etaEl) etaEl.textContent = etaText;
+  const speedEl = $('speedKmh');
+  if (speedEl) {
+    speedEl.hidden = !train.maxSpeedKmh;
+    if (train.maxSpeedKmh) {
+      const phaseZh = { accelerating: '加速中', cruising: '巡航',
+        braking: '制動中', stopped: '停站' }[speedPhase] || '';
+      speedEl.textContent = Math.round(speedKmh) + ' km/h' +
+        (phaseZh ? ' · ' + phaseZh : '');
+    }
+  }
 
   if ($('pidsNext').textContent !== shown.zh &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -999,7 +1084,7 @@ function render() {
   // Two PIDS layouts, kept separate: HSR next-station card,
   // MTR route-strip card.
   {
-    const isHsr = route.id.startsWith('hsr');
+    const isHsr = train.id === 'hsr' || train.id === 'hyperloop';
     $('pids').hidden = !isHsr;
     $('pidsMtr').hidden = isHsr;
     if (!isHsr) {
@@ -1102,6 +1187,9 @@ function render() {
     phase: motionPhase,
     velocityRatio,
     speedUnits,
+    speedKmh,
+    maxSpeedKmh: train.maxSpeedKmh || 0,
+    speedPhase,
     waitSeconds,
     waitTotalSeconds,
     boardingProgress,
@@ -1252,6 +1340,7 @@ function restoreActiveSession() {
   applyRouteChrome();
   applyModeChrome();
   buildRoutePicker();
+  buildTrainPicker();
   buildStationLine();
   buildBoardStations();
   showScreen('focus');
@@ -1395,6 +1484,7 @@ function startJourney() {
   abandonArmed = false;
   approachingFor = -1;
   buildRoutePicker();
+  buildTrainPicker();
   showScreen('focus');
   render();
   startTicking();
@@ -1459,6 +1549,7 @@ function abandon() {
   audio.cancelAnnouncements();
   resetSession('idle');
   buildRoutePicker();
+  buildTrainPicker();
   buildBoardStations();
   if (sessionMode === 'real') loadRealTrains();
   setMsg('controlMsg', '此程已取消。調整好再出發。', '');
@@ -1508,6 +1599,7 @@ function arrive() {
   const earned = creditTickets(reward);
   renderBalance();
   buildRoutePicker();
+  buildTrainPicker();
   buildBoardStations();
   $('ticketEarn').textContent = earned
     ? '+' + reward + ' 車票（餘額 ' + tickets.balance + ' 張）' +
@@ -1541,6 +1633,7 @@ function startBreak() {
   remaining = duration;
   endAt = Date.now() + remaining * 1000;
   buildRoutePicker();
+  buildTrainPicker();
   render();
   startTicking();
   setMsg('controlMsg', '到站轉車：休息 5 分鐘，離開座位行一圈。', 'ok');
@@ -1551,6 +1644,7 @@ function finishBreak() {
   state = 'breakDone';
   remaining = 0;
   buildRoutePicker();
+  buildTrainPicker();
   render();
   audio.arrivalChime();
   showScreen('select');
@@ -1565,6 +1659,7 @@ $('breakBtn').addEventListener('click', startBreak);
 $('againBtn').addEventListener('click', () => {
   resetSession('idle');
   buildRoutePicker();
+  buildTrainPicker();
   buildBoardStations();
   if (sessionMode === 'real') loadRealTrains();
   $('taskInput').value = '';
@@ -1738,6 +1833,7 @@ function boardRealTrain(train, plan, transferElapsedSec) {
   boardingSeq = null;
   $('disruptBox').hidden = true;
   buildRoutePicker();
+  buildTrainPicker();
   buildBoardStations();
   if (boarding.anchorMs <= now + 45000) {
     // Train already en route / imminent: straight to the interior.
@@ -1791,6 +1887,7 @@ function departRealTrain() {
   // still fire later in the segment, so do not pre-mark it here.
   approachingFor = -1;
   buildRoutePicker();
+  buildTrainPicker();
   render();
   setMsg('controlMsg', '真車已開出，專注開始。真車行駛中，不能暫停；完成得 2 車票。', 'ok');
 }
@@ -1983,6 +2080,7 @@ $('toClassicBtn').addEventListener('click', () => {
   $('disruptBox').hidden = true;
   applyModeChrome();
   buildRoutePicker();
+  buildTrainPicker();
   buildBoardStations();
   render();
   startTicking();
@@ -2280,6 +2378,7 @@ if (new URLSearchParams(location.search).get('diag') === '1') {
         saveTickets();
         renderBalance();
         buildRoutePicker();
+        buildTrainPicker();
         const text = '彩蛋啟動：+1000 車票已存入（餘額 ' + tickets.balance + ' 張）。';
         setMsg('controlMsg', text, 'ok');
         const toast = $('eggToast');
@@ -2302,6 +2401,7 @@ applyRouteChrome();
 applyViewMode();
 renderSoundControls();
 buildRoutePicker();
+buildTrainPicker();
 buildSeatPicker();
 applySeatChoice();
 buildStationLine();

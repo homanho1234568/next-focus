@@ -40,7 +40,8 @@
     WTS: ['黃大仙', 'Wong Tai Sin'], LOF: ['樂富', 'Lok Fu'],
     SKM: ['石硤尾', 'Shek Kip Mei'], WHA: ['黃埔', 'Whampoa'],
     WEW: ['香港西九龍', 'Hong Kong West Kowloon'],
-    FUT: ['福田', 'Futian'], SZN: ['深圳北', 'Shenzhen North']
+    FUT: ['福田', 'Futian'], SZN: ['深圳北', 'Shenzhen North'],
+    GZN: ['廣州南', 'Guangzhou South']
   };
 
   // Under construction, expected to open Dec 2029 (Tung Chung Line
@@ -111,10 +112,51 @@
       id: 'hsr-wew-szn', line: 'HSR', lineZh: '高鐵', lineEn: 'High Speed Rail',
       color: '#C8102E', dir: 'UP', env: 'hsr', real: false,
       stations: ['WEW', 'FUT', 'SZN'].map(station),
-      weights: [14, 5], beyond: [],
-      note: '高鐵香港西九龍經福田往深圳北，真實車程約 19 分鐘；經典專注時段可自選 5 至 60 分鐘。走線為近似（大部分隧道），跨境段無公開實時班次 API，只設經典模式。'
+      weights: [26, 9], beyond: [], maxSpeedKmh: 350,
+      profile: 'hsr', visualMaxUnits: 24,
+      note: '高鐵香港西九龍經福田往深圳北，全程 35 分鐘（西九龍至福田 26 分鐘、福田至深圳北 9 分鐘）；經典專注時段可自選 5 至 60 分鐘。路線同列車自由配搭，速度跟所揀列車（CR450BF 線性加速至 350 km/h）；專注時長不變。走線為近似（大部分隧道），跨境段無公開實時班次 API，只設經典模式。'
+    },
+    {
+      id: 'hyp-wew-gzn', line: 'HYP', lineZh: 'Hyperloop 真空管道', lineEn: 'Hyperloop',
+      color: '#7C5CFF', dir: 'UP', env: 'hyperloop', real: false,
+      stations: ['WEW', 'SZN', 'GZN'].map(station),
+      weights: [8, 12], beyond: [], maxSpeedKmh: 1000,
+      profile: 'hyperloop', visualMaxUnits: 42,
+      note: '原創概念線：香港西九龍經深圳北往廣州南。路線同列車自由配搭，速度跟所揀列車（Hyperloop pod 線性加速至 1000 km/h）。只設經典模式，專注時長自選 5 至 60 分鐘不變，景物速度按比例映射避免畫面閃爍。'
     }
   ];
+
+  // Trains are selectable independently of routes: any unlocked
+  // train may run any unlocked route. A train unlocks with its
+  // home route (M-train with any urban line). Speed profile,
+  // displayed km/h and visual speed follow the TRAIN, not route.
+  var TRAINS = [
+    { id: 'r', nameZh: 'R-train', nameEn: 'R-train',
+      homeRoutes: ['eal-huh-tap'], color: '#53B7E8' },
+    { id: 'a', nameZh: 'A-stock', nameEn: 'A-stock',
+      homeRoutes: ['tcl-tuc-hok'], color: '#F7943E' },
+    { id: 'm', nameZh: 'M-train', nameEn: 'M-train',
+      homeRoutes: ['twl-tsw-jor', 'ktl-tik-skm', 'isl-chw-adm'],
+      color: '#ED1D24' },
+    { id: 'hsr', nameZh: 'CR450BF 高鐵', nameEn: 'CR450BF',
+      homeRoutes: ['hsr-wew-szn'], color: '#C8102E',
+      maxSpeedKmh: 350, profile: 'hsr', visualMaxUnits: 24 },
+    { id: 'hyperloop', nameZh: 'Hyperloop pod',
+      nameEn: 'Hyperloop pod', homeRoutes: ['hyp-wew-gzn'],
+      color: '#7C5CFF', maxSpeedKmh: 1000,
+      profile: 'hyperloop', visualMaxUnits: 42 }
+  ];
+  function trainUnlocked(train, unlockedIds) {
+    return train.homeRoutes.some(function (id) {
+      return (unlockedIds || []).indexOf(id) >= 0;
+    });
+  }
+  function defaultTrainForRoute(routeId) {
+    var found = TRAINS.filter(function (t) {
+      return t.homeRoutes.indexOf(routeId) >= 0;
+    })[0];
+    return found || TRAINS[0];
+  }
 
   function clamp01(x) { return Math.min(1, Math.max(0, x)); }
 
@@ -298,25 +340,48 @@
     var pos = f * f * (3 - 2 * f);
     return { position: pos, speedRatio: 4 * f * (1 - f) };
   }
-  // HSR profile: brisk acceleration (18% of the segment), long
-  // high-speed cruise, firm braking (22%). Same segment duration,
-  // so the chosen focus length is unchanged, but the train spends
-  // most of the segment near top speed instead of easing gently.
-  function easeSegmentHsr(frac) {
+  // Constant-acceleration speed profile: speed rises LINEARLY
+  // from 0 to the line maximum, cruises, then falls linearly to
+  // 0 at the next station. Position is the exact integral, and
+  // the area under the velocity curve is normalised to 1, so
+  // segment timing / chosen focus duration never changes.
+  var SPEED_PROFILES = {
+    hsr: { maxSpeedKmh: 350, accelFrac: 0.18, brakeFrac: 0.22,
+      visualMaxUnits: 24 },
+    hyperloop: { maxSpeedKmh: 1000, accelFrac: 0.30,
+      brakeFrac: 0.30, visualMaxUnits: 42 }
+  };
+  function easeSegmentLinear(frac, accelFrac, brakeFrac, maxSpeedKmh) {
     var f = clamp01(frac);
-    var a = 0.18, d = 0.22;
+    var a = accelFrac, d = brakeFrac;
     var peak = 1 / (1 - (a + d) / 2); // area under velocity = 1
-    var pos, vel;
-    if (f < a) { vel = peak * f / a; pos = peak * f * f / (2 * a); }
-    else if (f > 1 - d) {
+    var pos, vel, speedPhase;
+    if (f < a) {
+      vel = peak * f / a; pos = peak * f * f / (2 * a);
+      speedPhase = 'accelerating';
+    } else if (f > 1 - d) {
       var g = 1 - f;
       vel = peak * g / d;
       pos = 1 - peak * g * g / (2 * d);
+      speedPhase = 'braking';
     } else {
       vel = peak;
       pos = peak * a / 2 + peak * (f - a);
+      speedPhase = 'cruising';
     }
-    return { position: clamp01(pos), speedRatio: vel / peak };
+    var ratio = vel / peak;
+    return { position: clamp01(pos), speedRatio: ratio,
+      speedKmh: ratio * (maxSpeedKmh || 0), speedPhase: speedPhase };
+  }
+  function easeSegmentHsr(frac) {
+    var c = SPEED_PROFILES.hsr;
+    return easeSegmentLinear(frac, c.accelFrac, c.brakeFrac,
+      c.maxSpeedKmh);
+  }
+  function easeSegmentHyperloop(frac) {
+    var c = SPEED_PROFILES.hyperloop;
+    return easeSegmentLinear(frac, c.accelFrac, c.brakeFrac,
+      c.maxSpeedKmh);
   }
 
   // Classic-mode motion profile. Each weighted segment is running time
@@ -344,7 +409,8 @@
         positionProgress: 1, nextIndex: seg.nextIndex,
         currentIndex: stationCount - 1, rawSegmentProgress: 1,
         segmentSec: segmentSec, runningSec: segmentSec,
-        dwellSec: 0, departingSec: 0 };
+        dwellSec: 0, departingSec: 0, speedKmh: 0,
+        speedPhase: 'stopped' };
     }
     var isLast = seg.nextIndex === stationCount - 1;
     var dwellFrac = isLast ? 0
@@ -372,16 +438,21 @@
         nextIndex: seg.nextIndex, currentIndex: seg.nextIndex,
         rawSegmentProgress: raw, segmentSec: segmentSec,
         runningSec: segmentSec - dwellSec,
-        dwellSec: dwellSec, departingSec: departingSec };
+        dwellSec: dwellSec, departingSec: departingSec,
+        speedKmh: 0, speedPhase: 'stopped' };
     }
-    var eased = (profile === 'hsr' ? easeSegmentHsr : easeSegment)(raw / (1 - dwellFrac));
+    var eased = (profile === 'hsr' ? easeSegmentHsr
+      : profile === 'hyperloop' ? easeSegmentHyperloop
+      : easeSegment)(raw / (1 - dwellFrac));
     return { phase: 'running', velocityRatio: eased.speedRatio,
       segmentProgress: eased.position,
       positionProgress: clamp01((done + segWeight * eased.position) / total),
       nextIndex: seg.nextIndex, currentIndex: seg.nextIndex - 1,
       rawSegmentProgress: raw, segmentSec: segmentSec,
       runningSec: segmentSec - dwellSec,
-      dwellSec: dwellSec, departingSec: departingSec };
+      dwellSec: dwellSec, departingSec: departingSec,
+      speedKmh: eased.speedKmh || 0,
+      speedPhase: eased.speedPhase || 'running' };
   }
   // Smooth-correct an anchor when a fresh poll shifts the prediction:
   // move part-way toward the new time, capped, instead of jumping.
@@ -540,19 +611,26 @@
   // (Previously the track scrolled at a fixed 23 units/sec while OSM
   // scenery moved at ~6-10, which felt like flying past stations.)
   var SCENE_TRAVEL_UNITS = 9000;
-  function sceneSpeedUnits(route, currentIndex, velocityRatio, segmentDurationSec) {
+  function sceneSpeedUnits(route, currentIndex, velocityRatio, segmentDurationSec, train) {
     var total = route.weights.reduce(function (a, b) { return a + b; }, 0);
     var w = route.weights[currentIndex] || 2;
     var runningSec = segmentDurationSec && segmentDurationSec > 0
       ? segmentDurationSec : Math.max(30, w * 60 - DWELL_SEC);
     var segmentUnits = SCENE_TRAVEL_UNITS * w / total;
+    // Speed lines: scenery speed is mapped directly from the
+    // displayed km/h ratio (350 / 1000 km/h cruise = visualMaxUnits)
+    // so acceleration, cruise and braking read exactly as the
+    // speedometer shows, whatever focus duration was chosen.
+    // The mapping is compressed (24 / 42 units) rather than literal
+    // scale, which would strobe at 1000 km/h.
+    var speedSrc = train && train.maxSpeedKmh ? train
+      : (!train && route.maxSpeedKmh ? route : null);
+    if (speedSrc) {
+      return speedSrc.visualMaxUnits * clamp01(velocityRatio || 0);
+    }
     // velocityRatio is normalised ease derivative (max 1); the true
     // derivative of smoothstep peaks at 1.5x the average speed.
-    // HSR visual speed: Hong Kong section runs up to 200 km/h, far
-    // above metro pace; scale scenery/audio speed up while the
-    // focus-duration timing above stays exactly as chosen.
-    var boost = route.line === 'HSR' ? 1.9 : 1;
-    return boost * segmentUnits * 1.5 * clamp01(velocityRatio || 0) / runningSec;
+    return segmentUnits * 1.5 * clamp01(velocityRatio || 0) / runningSec;
   }
 
   // ----- real route alignment (OSM route relations) -----
@@ -660,7 +738,9 @@
   }
 
   return {
-    ROUTES: ROUTES, DEST_NAMES: DEST_NAMES, station: station,
+    ROUTES: ROUTES, TRAINS: TRAINS, trainUnlocked: trainUnlocked,
+    defaultTrainForRoute: defaultTrainForRoute,
+    DEST_NAMES: DEST_NAMES, station: station,
     SECTION_TYPES: SECTION_TYPES, alignmentIndex: alignmentIndex,
     chainageForSegment: chainageForSegment,
     SCENE_TRAVEL_UNITS: SCENE_TRAVEL_UNITS, sceneSpeedUnits: sceneSpeedUnits,
@@ -674,7 +754,9 @@
     boardingAnchor: boardingAnchor, BOARD_GRACE_MS: BOARD_GRACE_MS,
     expectedArrivalMs: expectedArrivalMs, estimateRealProgress: estimateRealProgress,
     nextUnlockPrice: nextUnlockPrice, segmentSchedule: segmentSchedule,
-    easeSegment: easeSegment, easeSegmentHsr, classicMotion: classicMotion,
+    easeSegment: easeSegment, easeSegmentHsr, easeSegmentHyperloop,
+    easeSegmentLinear: easeSegmentLinear, SPEED_PROFILES: SPEED_PROFILES,
+    classicMotion: classicMotion,
     FOCUS_MIN_MINUTES: FOCUS_MIN_MINUTES,
     FOCUS_MAX_MINUTES: FOCUS_MAX_MINUTES,
     DEFAULT_FOCUS_MINUTES: DEFAULT_FOCUS_MINUTES,

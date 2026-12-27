@@ -937,3 +937,5 @@ input[type="range"]{accent-color:var(--line)}
 .footer{margin:64px 8px 0}
 main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 @media (max-width:560px){.hero{padding:40px 4px 32px}.panel{margin:32px 4px 0;padding:4px}.how-grid{gap:24px}}
+
+.focus-speed{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--line);white-space:nowrap}

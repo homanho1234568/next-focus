@@ -235,3 +235,20 @@ https://download.geofabrik.de/asia/china/hong-kong.html), then
 `cd tools && npm install && node build-alignment.mjs`.
 Train models rebuild with `python3 tools/build-train-models.py <path to a
 Minecraft Transit Railway clone>` (reads assets only).
+
+## v54 速度曲線與 Hyperloop（2026-12-28）
+
+- 高鐵：速度由 0 線性（等加速）升至 350 km/h，巡航後線性制動至
+  0 到站。專注頁顯示即時 km/h 與加速／巡航／制動狀態，車廂 LED
+  同步顯示速度。景物速度直接按 km/h 比例映射（巡航 24 units/s），
+  專注時長（5–60 分鐘自選）不變。
+- Hyperloop 真空管道（新增可解鎖線，價格續 1/3/5/7/9/11 階梯）：
+  香港西九龍 → 深圳北 → 廣州南，原創管道列車（膠囊 pod＋透明
+  管道＋環框光帶，冇第三方設計），速度線性加速至 1000 km/h，
+  巡航後線性制動。只設經典模式；景物速度壓縮映射（巡航
+  42 units/s）避免 1000 km/h 畫面閃爍，專注時長不變。
+- 路線與列車自由配搭：任何已解鎖列車可行任何已解鎖路線
+  （R-train／A-stock／M-train／CR450BF／Hyperloop pod），列車隨
+  本線解鎖（M-train 隨任何市區線），速度曲線、km/h 顯示、PIDS
+  版式跟列車唔跟路線。高鐵西九龍至深圳北全程 35 分鐘
+  （西九龍至福田 26 分鐘、福田至深圳北 9 分鐘）。

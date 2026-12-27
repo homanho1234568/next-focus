@@ -7,7 +7,7 @@ let passed = 0;
 function check(name, fn) { fn(); passed += 1; console.log('ok -', name); }
 
 check('routes have ordered stations and no fixed session minutes', () => {
-  assert.strictEqual(L.ROUTES.length, 6);
+  assert.strictEqual(L.ROUTES.length, 7);
   L.ROUTES.forEach(r => {
     assert.strictEqual(r.minutes, undefined);
     assert.ok(r.note.includes('自選 5 至 60 分鐘'), r.id + ' note');
@@ -25,7 +25,7 @@ check('routes have ordered stations and no fixed session minutes', () => {
   assert.strictEqual(tcl.line, 'TCL');
   assert.strictEqual(tcl.dir, 'DOWN');
   const ids = L.ROUTES.map(r => r.line);
-  assert.deepStrictEqual(ids, ['EAL', 'TCL', 'TWL', 'KTL', 'ISL', 'HSR']);
+  assert.deepStrictEqual(ids, ['EAL', 'TCL', 'TWL', 'KTL', 'ISL', 'HSR', 'HYP']);
   assert.strictEqual(L.ROUTES[0].stations[0].zh, '紅磡');
   L.ROUTES.forEach(r => assert.strictEqual(r.weights.length, r.stations.length - 1));
 });
@@ -515,7 +515,7 @@ check('real alignment: station order, lengths, curves, section types', () => {
     'isl-chw-adm': { minLen: 10000, maxLen: 11500 },
     'hsr-wew-szn': { minLen: 25000, maxLen: 27500 }
   };
-  L.ROUTES.forEach(route => {
+  L.ROUTES.filter(r => expected[r.id]).forEach(route => {
     const data = JSON.parse(fs.readFileSync(
       path.join(__dirname, '..', 'data', 'align-' + route.id + '.json'), 'utf8'));
     const idx = L.alignmentIndex(data);
@@ -594,7 +594,82 @@ check('HSR route: West Kowloon - Futian - Shenzhen North, classic only', () => {
   assert.deepStrictEqual(hsr.stations.map(s => s.zh),
     ['香港西九龍', '福田', '深圳北']);
   assert.strictEqual(hsr.real, false);
+  assert.deepStrictEqual(hsr.weights, [26, 9]);
+  assert.strictEqual(hsr.weights.reduce((a, b) => a + b, 0), 35);
   // unlock ladder continues: all five MTR lines unlocked -> next is 9
   assert.strictEqual(L.nextUnlockPrice(
     ['eal-huh-tap', 'a', 'b', 'c', 'd'], 'eal-huh-tap'), 9);
+});
+
+check('HSR/Hyperloop linear acceleration to 350/1000 km/h', () => {
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  // HSR: 0 -> 175 (half accel) -> 350 cruise -> 175 braking -> 0
+  assert.ok(near(L.easeSegmentHsr(0).speedKmh, 0));
+  assert.ok(near(L.easeSegmentHsr(0.09).speedKmh, 175));
+  assert.ok(near(L.easeSegmentHsr(0.5).speedKmh, 350));
+  assert.strictEqual(L.easeSegmentHsr(0.5).speedPhase, 'cruising');
+  assert.ok(near(L.easeSegmentHsr(0.89).speedKmh, 175));
+  assert.ok(near(L.easeSegmentHsr(1).speedKmh, 0));
+  // constant acceleration: equal time steps, equal speed steps
+  const d1 = L.easeSegmentHsr(0.06).speedKmh - L.easeSegmentHsr(0.03).speedKmh;
+  const d2 = L.easeSegmentHsr(0.12).speedKmh - L.easeSegmentHsr(0.09).speedKmh;
+  assert.ok(near(d1, d2));
+  // Hyperloop: 0 -> 500 -> 1000 cruise -> 500 -> 0
+  assert.ok(near(L.easeSegmentHyperloop(0.15).speedKmh, 500));
+  assert.ok(near(L.easeSegmentHyperloop(0.5).speedKmh, 1000));
+  assert.ok(near(L.easeSegmentHyperloop(0.85).speedKmh, 500));
+  assert.ok(near(L.easeSegmentHyperloop(1).speedKmh, 0));
+  // position integral reaches exactly 1, monotonic
+  let prev = -1;
+  for (let i = 0; i <= 100; i++) {
+    const pos = L.easeSegmentHyperloop(i / 100).position;
+    assert.ok(pos >= prev); prev = pos;
+  }
+  assert.ok(near(prev, 1));
+  // classic motion carries speed, dwell is 0, duration preserved
+  const hyp = L.ROUTES.find(r => r.line === 'HYP');
+  assert.strictEqual(hyp.real, false);
+  assert.deepStrictEqual(hyp.stations.map(x => x.zh),
+    ['香港西九龍', '深圳北', '廣州南']);
+  const mid = L.classicMotion(0.2, hyp.stations.length, hyp.weights,
+    25 * 60, hyp.profile);
+  assert.ok(mid.speedKmh > 900 && mid.speedKmh <= 1000, mid.speedKmh);
+  const hsr = L.ROUTES.find(r => r.line === 'HSR');
+  const hmid = L.classicMotion(0.35, hsr.stations.length, hsr.weights,
+    25 * 60, hsr.profile);
+  assert.ok(hmid.speedKmh > 300 && hmid.speedKmh <= 350, hmid.speedKmh);
+  // visual speed mapped from km/h ratio, independent of duration
+  assert.strictEqual(L.sceneSpeedUnits(hsr, 0, 1, 60), 24);
+  assert.strictEqual(L.sceneSpeedUnits(hsr, 0, 0.5, 3600), 12);
+  assert.strictEqual(L.sceneSpeedUnits(hyp, 0, 1, 60), 42);
+  assert.strictEqual(L.sceneSpeedUnits(hyp, 0, 0, 60), 0);
+  // unlock ladder: hyperloop is a normal paid line
+  assert.strictEqual(L.nextUnlockPrice(
+    ['eal-huh-tap', 'a', 'b', 'c', 'd', 'e'], 'eal-huh-tap'), 11);
+});
+
+check('train/route independent: speed follows train', () => {
+  assert.deepStrictEqual(L.TRAINS.map(t => t.id),
+    ['r', 'a', 'm', 'hsr', 'hyperloop']);
+  const hypTrain = L.TRAINS.find(t => t.id === 'hyperloop');
+  const hsrTrain = L.TRAINS.find(t => t.id === 'hsr');
+  const eal = L.ROUTES[0];
+  // locked until home route unlocked; M-train any urban line
+  assert.strictEqual(L.trainUnlocked(hypTrain, ['eal-huh-tap']), false);
+  assert.strictEqual(L.trainUnlocked(hypTrain,
+    ['eal-huh-tap', 'hyp-wew-gzn']), true);
+  const mTrain = L.TRAINS.find(t => t.id === 'm');
+  assert.strictEqual(L.trainUnlocked(mTrain, ['ktl-tik-skm']), true);
+  assert.strictEqual(L.defaultTrainForRoute('hyp-wew-gzn').id, 'hyperloop');
+  // hyperloop pod on East Rail: 1000 km/h visual mapping
+  assert.strictEqual(L.sceneSpeedUnits(eal, 0, 1, 60, hypTrain), 42);
+  assert.strictEqual(L.sceneSpeedUnits(eal, 0, 0.5, 60, hsrTrain), 12);
+  // R-train on hyperloop route: metro visual speed, no 1000 mapping
+  const hypRoute = L.ROUTES.find(r => r.line === 'HYP');
+  const rTrain = L.TRAINS[0];
+  assert.ok(L.sceneSpeedUnits(hypRoute, 0, 1, 600, rTrain) < 42);
+  // classic motion profile from train on any route weights
+  const m = L.classicMotion(0.2, eal.stations.length, eal.weights,
+    25 * 60, hypTrain.profile);
+  assert.ok(m.speedKmh > 0 && m.speedKmh <= 1000);
 });

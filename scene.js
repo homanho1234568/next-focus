@@ -866,6 +866,89 @@ export function createScene(canvas) {
   let oppTimer = 14;
   let oppChainageM = null;
 
+
+  // ----- Hyperloop: original tube train + tube (no third-party
+  // design). Sleek capsule pod in a transparent tube with ring
+  // frames and light strips rushing past; doors slide on the
+  // platform side only, same door state machine as every train.
+  const hyperloopGroup = new THREE.Group();
+  const hyperloopDoors = [];
+  {
+    const podMat = flatMat({ color: 0xf2f4f8, emissive: 0x8f9bb3,
+      emissiveIntensity: 0.25 });
+    const darkMat = flatMat({ color: 0x141a2e });
+    const accentMat = flatMat({ color: 0x7c5cff,
+      emissive: 0x7c5cff, emissiveIntensity: 0.55 });
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.55, 1.55, 26, 24), podMat);
+    body.rotation.x = Math.PI / 2; body.position.y = 2.15;
+    hyperloopGroup.add(body);
+    [-13, 13].forEach(z => {
+      const nose = new THREE.Mesh(
+        new THREE.SphereGeometry(1.55, 24, 16), podMat);
+      nose.scale.set(1, 1, 2.6); nose.position.set(0, 2.15, z);
+      hyperloopGroup.add(nose);
+    });
+    // window band + accent stripe + skirt + levitation bogies
+    const parts = [];
+    [1.52, -1.52].forEach(x => {
+      pushBox(parts, 0.08, 0.72, 21, x, 2.62, 0, 0x141a2e);
+      pushBox(parts, 0.09, 0.18, 24, x, 1.72, 0, 0x7c5cff);
+    });
+    pushBox(parts, 2.2, 0.5, 24, 0, 0.72, 0, 0x232a3d);
+    [-9, 0, 9].forEach(z =>
+      pushBox(parts, 1.7, 0.42, 3.2, 0, 0.38, z, 0x39415c));
+    // nose light bar + tail bar
+    pushBox(parts, 1.7, 0.16, 0.12, 0, 2.0, -16.9, 0xbfe9ff);
+    pushBox(parts, 1.7, 0.16, 0.12, 0, 2.0, 16.9, 0xff5c7a);
+    hyperloopGroup.add(mergedMesh(parts, vcMat));
+    // sliding plug doors, platform side (+x) only
+    [-6, 6].forEach(z => {
+      [-0.62, 0.62].forEach(dz => {
+        const door = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 2.15, 1.18),
+          flatMat({ color: 0xdfe6f2, emissive: 0x7c5cff,
+            emissiveIntensity: 0.18 }));
+        door.position.set(1.54, 2.05, z + dz);
+        door.userData.baseZ = z + dz;
+        door.userData.slideDir = dz > 0 ? 1 : -1;
+        hyperloopGroup.add(door);
+        hyperloopDoors.push(door);
+      });
+    });
+    hyperloopGroup.visible = false;
+    train.add(hyperloopGroup);
+  }
+  const hyperloopTube = new THREE.Group();
+  const hyperloopRings = [];
+  {
+    const tube = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.3, 4.3, 540, 28, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true,
+        opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+    tube.rotation.x = Math.PI / 2; tube.position.y = 2.4;
+    hyperloopTube.add(tube);
+    const ringGeo = new THREE.TorusGeometry(4.3, 0.09, 8, 36);
+    const ringMat = flatMat({ color: 0x39415c,
+      emissive: 0x7c5cff, emissiveIntensity: 0.35 });
+    for (let i = 0; i < 45; i++) {
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.set(0, 2.4, -264 + i * 12);
+      ring.userData.baseZ = ring.position.z;
+      hyperloopTube.add(ring);
+      hyperloopRings.push(ring);
+    }
+    const stripParts = [];
+    [4.05, -4.05].forEach(x =>
+      pushBox(stripParts, 0.12, 0.12, 540, x, 3.4, 0, 0x7c5cff));
+    pushBox(stripParts, 0.16, 0.1, 540, 0, 6.55, 0, 0xbfe9ff);
+    pushBox(stripParts, 2.6, 0.35, 540, 0, 0.02, 0, 0x232a3d);
+    hyperloopTube.add(mergedMesh(stripParts, vcMat));
+    hyperloopTube.visible = false;
+    scene.add(hyperloopTube);
+  }
+  function isHyperloop() { return trainModelKey === 'hyperloop'; }
+
   // ----- adapted MTR mod train models (Minecraft Transit Railway, MIT) --
   // One merged textured mesh per train (2 cab cars, noses outward),
   // shared geometry between our train and the opposite train: 1 draw
@@ -1187,9 +1270,19 @@ export function createScene(canvas) {
   }
   const FRONT_STRIPE = { r: 0xc8102e, m: 0xc8102e, a: 0xf7943e,
     hsr: 0xc8102e };
-  async function loadTrainModel(routeId) {
-    const key = String(routeId).startsWith('hsr') ? 'hsr' :
-      (TRAIN_MODEL_BY_ROUTE[String(routeId).slice(0, 3)] || 'm');
+  async function loadTrainModel(trainId) {
+    if (trainId === 'hyperloop' || String(trainId).startsWith('hyp')) {
+      trainModelKey = 'hyperloop';
+      trainModelInfo = { loaded: false, key: 'hyperloop',
+        label: 'Hyperloop original tube train', triangles: 0,
+        interior: true, doors: true };
+      shellState = '';
+      applyViewMode();
+      return;
+    }
+    const key = ['r', 'a', 'm', 'hsr'].includes(trainId) ? trainId
+      : String(trainId).startsWith('hsr') ? 'hsr'
+      : (TRAIN_MODEL_BY_ROUTE[String(trainId).slice(0, 3)] || 'm');
     trainModelKey = key;
     doorClosedOffset = 0;
     doorSlide = key === 'a' ? 1.12 : key === 'hsr' ? 1.05 : 1.05;
@@ -2806,6 +2899,13 @@ export function createScene(canvas) {
   }
   async function loadOsmScenery(routeId) {
     osmRouteId = routeId;
+    if (String(routeId).startsWith('hyp')) {
+      // Concept tube line: no OSM dataset, original tube world.
+      osmActive = false; alignmentActive = false;
+      osmGroup.visible = false;
+      applyAlignmentVisibility();
+      return;
+    }
     if (routeDataCache[routeId]) {
       const cached = routeDataCache[routeId];
       buildWorld(cached.align, cached.osm);
@@ -2843,9 +2943,17 @@ export function createScene(canvas) {
   // Straight fallback infrastructure and procedural scenery hide while
   // the real alignment world is active.
   function applyAlignmentVisibility() {
-    straightTrack.visible = !alignmentActive;
-    sleepers.visible = !alignmentActive;
-    poleMesh.visible = !alignmentActive;
+    const hyp = isHyperloop();
+    straightTrack.visible = !alignmentActive && !hyp;
+    sleepers.visible = !alignmentActive && !hyp;
+    poleMesh.visible = !alignmentActive && !hyp;
+    hyperloopTube.visible = hyp || journey.env === 'hyperloop';
+    if (hyp) {
+      sea.visible = false; bridge.visible = false;
+      containers.visible = false; buildingMesh.visible = false;
+      treeTrunks.visible = treeCrowns.visible = false;
+      hillMesh.visible = false;
+    }
     if (alignmentActive) {
       sea.visible = false;
       bridge.visible = false;
@@ -3363,7 +3471,8 @@ export function createScene(canvas) {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
-    const key = hh + mm + journey.nextStationZh + journey.stationZh;
+    const spd = Math.round(journey.speedKmh || 0);
+    const key = hh + mm + journey.nextStationZh + journey.stationZh + spd;
     if (key === hsrLedKey) return;
     hsrLedKey = key;
     const g = hsrLedCanvas.getContext('2d');
@@ -3376,7 +3485,7 @@ export function createScene(canvas) {
     g.fillText('歡迎乘車  下一站 ' + (journey.nextStationZh || ''), 110, 52);
     g.font = '600 30px Arial, sans-serif';
     g.fillStyle = '#9fd8e8';
-    g.fillText(hh + ':' + mm + '  車內 22°C  車外 28°C', 110, 100);
+    g.fillText(hh + ':' + mm + '  ' + spd + ' km/h  車內 22°C', 110, 100);
     // no-smoking mark: red circle + slash
     g.strokeStyle = '#e23b3b'; g.lineWidth = 7;
     g.beginPath(); g.arc(950, 64, 38, 0, Math.PI * 2); g.stroke();
@@ -3402,7 +3511,7 @@ export function createScene(canvas) {
   scene.add(interior);
 
   // ----- state + camera control -----
-  const journey = { mode: 'idle', phase: 'idle', velocityRatio: 0, waitSeconds: 0, progress: 0, segmentProgress: 0, segFromIndex: 0, segToIndex: 1, segFraction: 0, stationZh: '紅磡', stationEn: 'Hung Hom', signLabel: '出發站', nextStationZh: '旺角東', nextStationEn: 'Mong Kok East', color: '#53B7E8', env: 'newterritories', stations: [], currentIndex: 0, nextIndex: 1, platformSide: 'right', timerText: '--:--', timerLabel: '專注倒數' };
+  const journey = { mode: 'idle', phase: 'idle', velocityRatio: 0, waitSeconds: 0, progress: 0, segmentProgress: 0, segFromIndex: 0, segToIndex: 1, segFraction: 0, stationZh: '紅磡', stationEn: 'Hung Hom', signLabel: '出發站', nextStationZh: '旺角東', nextStationEn: 'Mong Kok East', color: '#53B7E8', env: 'newterritories', stations: [], currentIndex: 0, nextIndex: 1, platformSide: 'right', timerText: '--:--', timerLabel: '專注倒數', speedKmh: 0, maxSpeedKmh: 0, speedPhase: 'stopped' };
   let speed = 0, worldOffset = 0, elapsed = 0;
   let tiltCurrent = 0;
   let viewMode = 'window'; // follow | rear | cab | window | top
@@ -3640,9 +3749,17 @@ export function createScene(canvas) {
     hsrLedMeshes.forEach(m => { m.visible = trainModelKey === 'hsr' && view === 'interior'; });
     // Wheels poke through the carriage floor (radius 0.42 at y 0.42,
     // floor at 0.68): hide them from the interior camera.
-    wheelMesh.visible = view !== 'interior' && view !== 'cab';
-    fallbackTrain.visible = !loaded && view !== 'interior' && view !== 'cab';
-    pantoMesh.visible = loaded && trainModelKey !== 'm' && trainModelKey !== 'hsr' && view !== 'interior' && view !== 'cab';
+    wheelMesh.visible = !isHyperloop() && view !== 'interior' && view !== 'cab';
+    fallbackTrain.visible = !loaded && !isHyperloop() &&
+      view !== 'interior' && view !== 'cab';
+    hyperloopGroup.visible = isHyperloop() &&
+      view !== 'interior' && view !== 'cab';
+    hyperloopTube.visible = isHyperloop() || journey.env === 'hyperloop';
+    const tubeWorld = isHyperloop() || journey.env === 'hyperloop';
+    straightTrack.visible = !alignmentActive && !tubeWorld;
+    sleepers.visible = !alignmentActive && !tubeWorld;
+    poleMesh.visible = !alignmentActive && !tubeWorld;
+    pantoMesh.visible = loaded && trainModelKey !== 'm' && trainModelKey !== 'hsr' && !isHyperloop() && view !== 'interior' && view !== 'cab';
     proceduralInterior.forEach(m => { m.visible = !loaded; });
     // Procedural straps only for the fallback carriage; the model
     // carriage uses its own poles/straps exactly as authored.
@@ -3757,14 +3874,23 @@ export function createScene(canvas) {
     const moving = journey.mode === 'running' &&
       journey.phase === 'running' && doorsClosed && !departHoldActive;
     if (moving) {
-      const hsrFast = trainModelKey === 'hsr';
-      const targetSpeed = Math.max(0, Math.min(hsrFast ? 24 : 12,
+      const speedLine = journey.maxSpeedKmh > 0;
+      const cap = journey.maxSpeedKmh >= 1000 ? 42
+        : journey.maxSpeedKmh > 0 ? 24 : 12;
+      const targetSpeed = Math.max(0, Math.min(cap,
         journey.speedUnits > 0
           ? journey.speedUnits
           : MAX_SPEED * Math.max(0, Math.min(1, journey.velocityRatio || 0))));
-      const maxDelta = (targetSpeed > speed
-        ? (hsrFast ? 11 : 5) : (hsrFast ? 16 : 8)) * dt;
-      speed += Math.max(-maxDelta, Math.min(maxDelta, targetSpeed - speed));
+      if (speedLine) {
+        // Profile already integrates constant acceleration to
+        // 350/1000 km/h: follow it exactly, no second smoothing
+        // ramp distorting the linear speed curve.
+        speed = targetSpeed;
+      } else {
+        const maxDelta = (targetSpeed > speed ? 5 : 8) * dt;
+        speed += Math.max(-maxDelta,
+          Math.min(maxDelta, targetSpeed - speed));
+      }
       if (targetSpeed === 0 && speed < 0.04) speed = 0;
     } else {
       speed = 0;
@@ -3896,6 +4022,21 @@ export function createScene(canvas) {
           }
         });
       }
+    }
+
+    if (isHyperloop() || journey.env === 'hyperloop') {
+      sea.visible = false; bridge.visible = false;
+      containers.visible = false; buildingMesh.visible = false;
+      treeTrunks.visible = treeCrowns.visible = false;
+      hillMesh.visible = false;
+      hyperloopRings.forEach(ring => {
+        ring.position.z = ((ring.userData.baseZ + worldOffset + 264) % 528 + 528) % 528 - 264;
+      });
+      hyperloopDoors.forEach(door => {
+        door.position.z = door.userData.baseZ +
+          door.userData.slideDir * doorAmount * 1.15;
+      });
+      oppTrain.visible = false;
     }
 
     // Platform sits on the alignment at the relevant station: the
@@ -4466,6 +4607,9 @@ export function createScene(canvas) {
     getMotionInfo() {
       return { mode: journey.mode, phase: journey.phase,
         velocityRatio: journey.velocityRatio, speed, worldOffset,
+        speedKmh: journey.speedKmh || 0,
+        maxSpeedKmh: journey.maxSpeedKmh || 0,
+        speedPhase: journey.speedPhase || 'stopped',
         chainageM: Math.round(chainageM),
         sectionType: currentSample ? currentSample.type : null,
         headingDeg: currentSample
@@ -4512,9 +4656,11 @@ export function createScene(canvas) {
       skyState.sky.copy(s.sky); skyState.fog.copy(s.fog);
       skyState.sun = s.sun; skyState.hemi = s.hemi; skyState.night = s.night;
     },
-    setEnvironment(env, routeId) {
+    setEnvironment(env, routeId, trainId) {
       journey.env = env || 'urban';
-      if (routeId) { loadOsmScenery(routeId); loadTrainModel(routeId); }
+      if (routeId) loadOsmScenery(routeId);
+      if (trainId) loadTrainModel(trainId);
+      else if (routeId) loadTrainModel(routeId);
     },
     getTrainInfo() { return { ...trainModelInfo }; },
     getScreenInfo() {
