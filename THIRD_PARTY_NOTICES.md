@@ -100,3 +100,17 @@ matching markup in `index.html`) are adapted from
 #402-#408, MIT License (c) 2026 Seokwoooo. Each element retains its MIT
 comment in source. Copy and outcomes were adapted to Next Focus's
 local-only profile preview (no account system).
+
+## CR450BF-0501 high-speed train model
+
+The HSR train (`data/train-hsr.json`, `data/train-hsr.webp`, converted
+and decimated by `tools/build-cr450.py`) is adapted from the
+CR450BF-0501 add-on pack by **SanbrinaYao Work / GPTAstra_Addon**,
+licensed **CC BY-NC-SA 4.0**
+(https://creativecommons.org/licenses/by-nc-sa/4.0/). The Blender
+source is published under CC BY-NC 4.0. Use is **non-commercial
+only**, with attribution; adaptations must be shared under the same
+licence. These model files are **not** covered by this project's MIT
+licence and are excluded from the public GitHub repo. Next Focus is
+free and non-commercial. Vehicle and railway marks belong to their
+respective owners; this is an unofficial community model.

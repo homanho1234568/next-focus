@@ -1,5 +1,5 @@
 // Next Focus service worker: offline shell. Real-time data is never cached.
-const CACHE = 'next-focus-v51';
+const CACHE = 'next-focus-v52';
 const SHELL = [
   '.',
   'index.html',
@@ -31,7 +31,9 @@ const SHELL = [
   'data/train-a.json',
   'data/train-a.webp', 'data/station-atlas.webp',
   'data/align-hsr-wew-szn.json',
-  'data/osm-hsr-wew-szn.json'
+  'data/osm-hsr-wew-szn.json',
+  'data/train-hsr.json',
+  'data/train-hsr.webp'
 ];
 
 self.addEventListener('install', event => {

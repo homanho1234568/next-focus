@@ -137,7 +137,7 @@ Variables and Secrets 入 Secret（部署已加 `keep_bindings`，唔會被洗�
   分鐘，介面如實標明）。跨境段無公開實時班次 API，實時模式
   停用並明示，唔扮實時。走線為近似（大部分隧道、深圳北
   尾段高架），OSM 跨境 route 數據唔完整，唔係測量級準確；
-  無打包 OSM 實景（隧道段為主）。列車為原創復興號風幾何
+  無打包 OSM 實景（隧道段為主）。列車為 CR450BF-0501 模型（SanbrinaYao Work / GPTAstra_Addon，CC BY-NC-SA 4.0，非商業使用、保留署名，模型檔不入 MIT repo）
   （白車身紅線、流線車頭、2+2 座位、滑動門），MTR mod repo
   無合適高鐵模型。報站片段加西九龍/福田/深圳北/高鐵中英
   共 8 件（Fish Audio 合成，總 168 件）。

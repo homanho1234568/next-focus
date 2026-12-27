@@ -1047,10 +1047,11 @@ export function createScene(canvas) {
     const pos = geo.getAttribute('position');
     const uv = geo.getAttribute('uv');
     const nor = geo.getAttribute('normal');
+    const col = geo.getAttribute('color');
     const index = geo.getIndex().array;
     return [0, 1].map(car => {
       const sign = car === 0 ? -1 : 1;
-      const p = [], u = [], n = [], idx = [];
+      const p = [], u = [], n = [], c = [], idx = [];
       const remap = new Map();
       const pushVert = vi => {
         if (remap.has(vi)) return remap.get(vi);
@@ -1058,6 +1059,7 @@ export function createScene(canvas) {
         p.push(pos.getX(vi), pos.getY(vi), pos.getZ(vi) - sign * centreZ);
         u.push(uv.getX(vi), uv.getY(vi));
         n.push(nor.getX(vi), nor.getY(vi), nor.getZ(vi));
+        if (col) c.push(col.getX(vi), col.getY(vi), col.getZ(vi));
         remap.set(vi, ni);
         return ni;
       };
@@ -1074,6 +1076,8 @@ export function createScene(canvas) {
       g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(u), 2));
       g.setAttribute('normal', new THREE.BufferAttribute(
         new Float32Array(n), 3));
+      if (col) g.setAttribute('color', new THREE.BufferAttribute(
+        new Float32Array(c), 3));
       g.setIndex(idx);
       return g;
     });
@@ -1084,9 +1088,10 @@ export function createScene(canvas) {
     const pos = geo.getAttribute('position');
     const uv = geo.getAttribute('uv');
     const nor = geo.getAttribute('normal');
+    const col = geo.getAttribute('color');
     const index = geo.getIndex().array;
     return [1, -1].map(sign => {
-      const p = [], u = [], n = [], idx = [];
+      const p = [], u = [], n = [], c = [], idx = [];
       const remap = new Map();
       const pushVert = vi => {
         if (remap.has(vi)) return remap.get(vi);
@@ -1095,6 +1100,7 @@ export function createScene(canvas) {
         u.push(uv ? uv.getX(vi) : 0, uv ? uv.getY(vi) : 0);
         n.push(nor ? nor.getX(vi) : 0, nor ? nor.getY(vi) : 1,
           nor ? nor.getZ(vi) : 0);
+        if (col) c.push(col.getX(vi), col.getY(vi), col.getZ(vi));
         remap.set(vi, ni);
         return ni;
       };
@@ -1112,6 +1118,8 @@ export function createScene(canvas) {
         new Float32Array(u), 2));
       g.setAttribute('normal', new THREE.BufferAttribute(
         new Float32Array(n), 3));
+      if (col) g.setAttribute('color', new THREE.BufferAttribute(
+        new Float32Array(c), 3));
       g.setIndex(idx);
       return g;
     });
@@ -1148,101 +1156,11 @@ export function createScene(canvas) {
   // translucent batch; everything else is opaque with backface
   // culling, so from inside the carriage the exterior shell is
   // culled away instead of z-fighting the interior shell.
-  // Original Fuxing-style HSR train (no suitable MIT model in the
-  // MTR mod repo): white body, red stripe, dark window band,
-  // streamlined nose, 2+2 interior, sliding plug doors. Built as
-  // merged vertex-coloured geometry in the same batch structure.
-  function buildHsrTrain() {
-    const mkGeo = parts => buildMerged(parts);
-    const cars = [0, 1].map(car => {
-      const noseDir = car === 0 ? -1 : 1;
-      const ext = [], int = [], dPos = [], dNeg = [];
-      // Exterior shell with real doorway openings at z = +/-8
-      // (previously one solid box: doors slid over a solid wall, so
-      // an open HSR door revealed wall, not a doorway). Side walls
-      // are segmented around the 1.3-wide door gaps; roof/floor and
-      // end caps close the shell.
-      pushBox(ext, 2.9, 0.12, 24, 0, 3.44, 0, 0xf2f4f6); // roof slab
-      pushBox(ext, 2.9, 0.75, 24, 0, 0.98, 0, 0xe4e8ec); // below-door skirt
-      [11.95, -11.95].forEach(z =>
-        pushBox(ext, 2.9, 2.75, 0.12, 0, 2.1, z, 0xf2f4f6));
-      [1.45, -1.45].forEach(x => {
-        // wall segments between/around doorways (door gaps at
-        // z -8.65..-7.35 and 7.35..8.65, door height to y 2.85)
-        [[-12, -8.65], [-7.35, 7.35], [8.65, 12]].forEach(([z0, z1]) => {
-          const len = z1 - z0, zc = (z0 + z1) / 2;
-          pushBox(ext, 0.08, 1.5, len, x, 2.1, zc, 0xf2f4f6);
-          pushBox(ext, 0.1, 0.95, len, x, 2.55, zc, 0x14202c);
-          pushBox(ext, 0.1, 0.34, len, x, 1.62, zc, 0xc8102e);
-        });
-        // header above each doorway
-        [-8, 8].forEach(z => {
-          pushBox(ext, 0.08, 0.62, 1.3, x, 3.16, z, 0xf2f4f6);
-          pushBox(ext, 0.1, 0.2, 1.3, x, 2.95, z, 0xc8102e);
-        });
-      });
-      pushBox(ext, 2.7, 0.5, 23, 0, 3.62, 0, 0xd8dde1);     // roof
-      // streamlined nose (wedge boxes stepping down/out)
-      for (let i = 0; i < 4; i++) {
-        const z = noseDir * (12 + i * 0.85);
-        pushBox(ext, 2.9 - i * 0.28, 2.5 - i * 0.42, 0.9,
-          0, 2.05 - i * 0.3, z, 0xf2f4f6);
-        pushBox(ext, 2.94 - i * 0.28, 0.3, 0.9, 0, 1.62 - i * 0.18, z, 0xc8102e);
-      }
-      pushBox(ext, 1.9, 0.7, 0.15, 0, 2.75, noseDir * 14.6, 0x14202c); // cab glass
-      // interior: floor/ceiling/walls with real window openings
-      pushBox(int, 2.8, 0.08, 24, 0, 0.72, 0, 0x8a9299);
-      pushBox(int, 2.8, 0.08, 24, 0, 3.42, 0, 0xeef0f2);
-      [1.4, -1.4].forEach(x => {
-        // Segmented around doorways so open doors show a real gap.
-        [[-12, -8.65], [-7.35, 7.35], [8.65, 12]].forEach(([z0, z1]) => {
-          const len = z1 - z0, zc = (z0 + z1) / 2;
-          pushBox(int, 0.08, 1.3, len, x, 1.35, zc, 0xe8ebee);
-          pushBox(int, 0.08, 0.55, len, x, 3.18, zc, 0xe8ebee);
-        });
-        [-8, 8].forEach(z =>
-          pushBox(int, 0.08, 0.55, 1.3, x, 3.18, z, 0xe8ebee));
-        for (let z = -11; z <= 11; z += 2.2) {
-          if (Math.abs(Math.abs(z) - 8) < 1.2) continue;
-          pushBox(int, 0.08, 0.95, 0.34, x, 2.48, z, 0xd4d9de);
-        }
-      });
-      // 2+2 seats with centre aisle
-      for (let z = -10.5; z <= 10.5; z += 2.2) {
-        if (Math.abs(Math.abs(z) - 8) < 1.4) continue; // doorways
-        [0.95, -0.95].forEach(x => {
-          pushBox(int, 0.95, 0.16, 0.62, x, 1.28, z, 0x33566e);
-          pushBox(int, 0.95, 0.85, 0.14, x, 1.72, z + 0.36, 0x33566e);
-          pushBox(int, 0.8, 0.5, 0.5, x, 0.98, z, 0xb9c0c6);
-        });
-      }
-      pushBox(int, 0.5, 0.06, 22, 0, 3.3, 0, 0xfff2cc); // light strip
-      // Warm wood-tone carriage end walls with gangway opening,
-      // ring ceiling light and small wall TV (real HSR reference).
-      [11.95, -11.95].forEach(z => {
-        [0.95, -0.95].forEach(x =>
-          pushBox(int, 0.9, 2.7, 0.1, x, 2.05, z, 0x9a6b48));
-        pushBox(int, 2.8, 0.55, 0.1, 0, 3.18, z, 0x9a6b48);
-        pushBox(int, 0.85, 0.55, 0.07, 0.95, 2.35, z * 0.995, 0x14181c);
-        pushBox(int, 0.75, 0.45, 0.08, 0.95, 2.35, z * 0.995, 0x7fb2d9);
-      });
-      for (let i = 0; i < 20; i++) {
-        const a = i / 20 * Math.PI * 2;
-        pushBox(int, 0.34, 0.05, 0.12, Math.cos(a) * 1.05, 3.36,
-          Math.sin(a) * 1.05, 0xfff6dd, -a);
-      }
-      // sliding doors: two per side, panels split by slide direction
-      [1.47, -1.47].forEach(x => [-8, 8].forEach(z => {
-        pushBox(dPos, 0.07, 2.05, 0.62, x, 1.78, z + 0.32, 0xe8ebee);
-        pushBox(dPos, 0.08, 0.7, 0.4, x, 2.3, z + 0.32, 0x14202c);
-        pushBox(dNeg, 0.07, 2.05, 0.62, x, 1.78, z - 0.32, 0xe8ebee);
-        pushBox(dNeg, 0.08, 0.7, 0.4, x, 2.3, z - 0.32, 0x14202c);
-      }));
-      return { exterior: mkGeo(ext), interior: mkGeo(int),
-        doorPos: mkGeo(dPos), doorNeg: mkGeo(dNeg) };
-    });
-    return cars;
-  }
+  // HSR train: CR450BF-0501 model by SanbrinaYao Work /
+  // GPTAstra_Addon, CC BY-NC-SA 4.0 (non-commercial, attribution
+  // in footer/THIRD_PARTY_NOTICES), decimated by
+  // tools/build-cr450.py into data/train-hsr.json (not in the
+  // MIT repo). Loaded through the generic model path below.
   // Original cab-front details (windscreen panel, destination box,
   // headlights, colour stripe) overlaid on the model nose, which
   // otherwise reads narrow and near-black from the front. Per type
@@ -1269,68 +1187,15 @@ export function createScene(canvas) {
   }
   const FRONT_STRIPE = { r: 0xc8102e, m: 0xc8102e, a: 0xf7943e,
     hsr: 0xc8102e };
-  let hsrCars = null;
   async function loadTrainModel(routeId) {
-    if (String(routeId).startsWith('hsr')) {
-      trainModelKey = 'hsr';
-      doorClosedOffset = 0; // HSR panels already offset in geometry
-      doorSlide = 0.72;
-      if (!hsrCars) hsrCars = buildHsrTrain();
-      carCentreZ = 14.8;
-      carMeshes.forEach((cm, car) => {
-        cm.exterior.geometry = hsrCars[car].exterior;
-        cm.exterior.material = vcFrontMat;
-        cm.interior.geometry = hsrCars[car].interior;
-        cm.interior.material = vcBrightMat;
-        // Transparent glass batch is pure overdraw from the platform
-      // (painted windows already read); keep it for other views.
-      cm.glass.visible = loaded && diag.glass && view !== 'platform';
-      [cm.doorPosGlass, cm.doorNegGlass, cm.doorPosGlassL,
-       cm.doorNegGlassL].forEach(m => {
-         m.visible = loaded && diag.glass && view !== 'platform'; });
-        [cm.doorPos.geometry, cm.doorPosL.geometry] =
-          splitGeoBySide(hsrCars[car].doorPos);
-        [cm.doorNeg.geometry, cm.doorNegL.geometry] =
-          splitGeoBySide(hsrCars[car].doorNeg);
-        cm.doorPos.material = cm.doorPosL.material = vcMat;
-        cm.doorNeg.material = cm.doorNegL.material = vcMat;
-        // HSR doors are one solid panel set: no split batches.
-        cm.doorPosExt.visible = cm.doorNegExt.visible = false;
-        cm.hasDoorSplit = false;
-        cm.front.geometry = buildFrontDetails(car, 14.15, FRONT_STRIPE.hsr);
-        cm.front.material = vcBrightMat;
-      });
-      oppCarMeshes.forEach((cm, car) => {
-        cm.exterior.geometry = hsrCars[car].exterior;
-        cm.exterior.material = vcFrontMat;
-        cm.exterior.visible = true;
-        cm.glass.visible = loaded && diag.glass;
-      [cm.doorPosGlass, cm.doorNegGlass, cm.doorPosGlassL,
-       cm.doorNegGlassL].forEach(m => { m.visible = loaded && diag.glass; });
-        [cm.doorPos.geometry, cm.doorPosL.geometry] =
-          splitGeoBySide(hsrCars[car].doorPos);
-        [cm.doorNeg.geometry, cm.doorNegL.geometry] =
-          splitGeoBySide(hsrCars[car].doorNeg);
-        cm.doorPos.material = cm.doorPosL.material = vcMat;
-        cm.doorNeg.material = cm.doorNegL.material = vcMat;
-        cm.doorPos.visible = cm.doorNeg.visible = true;
-        cm.doorPosExt.visible = cm.doorNegExt.visible = false;
-        cm.hasDoorSplit = false;
-      });
-      oppFallback.visible = false;
-      trainModelInfo = { loaded: true, key: 'hsr',
-        label: 'Fuxing-style HSR (original)', triangles: 0,
-        interior: true, doors: true };
-      applyViewMode();
-      return;
-    }
-    const key = TRAIN_MODEL_BY_ROUTE[String(routeId).slice(0, 3)] || 'm';
+    const key = String(routeId).startsWith('hsr') ? 'hsr' :
+      (TRAIN_MODEL_BY_ROUTE[String(routeId).slice(0, 3)] || 'm');
     trainModelKey = key;
     doorClosedOffset = 0;
-    doorSlide = key === 'a' ? 1.12 : 1.05;
+    doorSlide = key === 'a' ? 1.12 : key === 'hsr' ? 1.05 : 1.05;
     // Interior door face target |x| ~1.30, at least 65mm clear
     // of the interior wall plane on every model (see above).
-    const intShift = key === 'm' ? 0.13 : key === 'a' ? 0.15 : 0.07;
+    const intShift = key === 'm' ? 0.13 : key === 'a' ? 0.15 : key === 'hsr' ? 0.02 : 0.07;
     carMeshes.concat(oppCarMeshes).forEach(cm => {
       cm.doorPos.position.x = cm.doorNeg.position.x = -intShift;
       cm.doorPosL.position.x = cm.doorNegL.position.x = intShift;
@@ -1359,6 +1224,12 @@ export function createScene(canvas) {
           geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
           geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
           geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+          if (g.color) {
+            const colQ = decodeBase64(g.color, Uint8Array);
+            const col = new Float32Array(colQ.length);
+            for (let i = 0; i < colQ.length; i++) col[i] = colQ[i] / 255;
+            geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+          }
           geo.setIndex(new THREE.BufferAttribute(
             decodeBase64(g.index, g.indexType === 'uint32' ? Uint32Array : Uint16Array), 1));
           return geo;
@@ -1405,9 +1276,22 @@ export function createScene(canvas) {
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       // Interior batch is always full-bright in the mod (carriage
       // lights); emissive approximates that.
-      const intMat = addWindowCutout(flatMat({ map: tex, alphaTest: 0.5,
+      const intMatBase = flatMat({ map: tex, alphaTest: 0.5,
         emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.5,
-        polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
+        polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+      // CR450BF interior has real window openings; the painted-
+      // window cutout used for MTR stock would eat dark seats.
+      const intMat = key === 'hsr' ? intMatBase : addWindowCutout(intMatBase);
+      if (key === 'hsr') {
+        // CR450BF colours are baked per-vertex (palette/lettering
+        // textures do not survive decimation as an atlas).
+        [extMat, doorIntMat, doorExtMat, intMat].forEach(m => {
+          m.map = null; m.emissiveMap = null;
+          m.vertexColors = true; m.alphaTest = 0;
+          m.emissiveIntensity = 0.35; m.needsUpdate = true;
+        });
+        extMat.side = THREE.DoubleSide;
+      }
       // Model glass batch with its own texture alpha, as in the mod.
       const glassMat = new THREE.MeshBasicMaterial({ map: tex,
         transparent: true, depthWrite: false, side: THREE.DoubleSide });
@@ -3720,7 +3604,7 @@ export function createScene(canvas) {
         cm.doorPosExt.visible = cm.doorNegExt.visible = false;
         cm.doorPosExtL.visible = cm.doorNegExtL.visible = false;
       }
-      cm.front.visible = loaded && !inside && trainModelKey === 'hsr';
+      cm.front.visible = false; // model noses are real geometry now
       if (cm.floor) cm.floor.visible = loaded && trainModelKey !== 'hsr' &&
         (inside || view === 'platform');
     });

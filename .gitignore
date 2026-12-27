@@ -35,3 +35,7 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# CR450BF model (CC BY-NC-SA, not MIT) — deploy only, never commit
+data/train-hsr.json
+data/train-hsr.webp
