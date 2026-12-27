@@ -1,7 +1,7 @@
 // Next Focus - app logic: focus sessions (classic + real train), sound,
 // announcements, real-time MTR data, PWA install.
 import { createScene } from './scene.js?v=48';
-const BUILD = 'v52';
+const BUILD = 'v53';
 import { createAudio } from './audio.js?v=48';
 
 const L = window.NextFocusLogic;
@@ -813,7 +813,8 @@ function render() {
     }
   } else {
     const p = progress();
-    const motion = L.classicMotion(p, route.stations.length, route.weights, duration);
+    const motion = L.classicMotion(p, route.stations.length, route.weights, duration,
+      route.line === 'HSR' ? 'hsr' : undefined);
     segProgress = motion.segmentProgress;
     segFromIndex = motion.currentIndex;
     segToIndex = motion.nextIndex;
@@ -903,7 +904,7 @@ function render() {
     ? null : route.stations[sign.labelledNextIndex];
   const speedUnits = L.sceneSpeedUnits(route, signCurrentIndex,
     velocityRatio, segmentDurationSec);
-  currentVelocity = Math.min(1, speedUnits / 11);
+  currentVelocity = Math.min(1, speedUnits / (route.line === 'HSR' ? 20 : 11));
   audio.setRunning(state === 'running' || state === 'disrupted' ? velocityRatio : 0);
   // Soundscape follows the real alignment: tunnel reverb underground,
   // curve squeal from heading change rate, platform ambience waiting,

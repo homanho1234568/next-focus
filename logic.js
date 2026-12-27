@@ -111,7 +111,7 @@
       id: 'hsr-wew-szn', line: 'HSR', lineZh: '高鐵', lineEn: 'High Speed Rail',
       color: '#C8102E', dir: 'UP', env: 'hsr', real: false,
       stations: ['WEW', 'FUT', 'SZN'].map(station),
-      weights: [3, 2], beyond: [],
+      weights: [14, 5], beyond: [],
       note: '高鐵香港西九龍經福田往深圳北，真實車程約 19 分鐘；經典專注時段可自選 5 至 60 分鐘。走線為近似（大部分隧道），跨境段無公開實時班次 API，只設經典模式。'
     }
   ];
@@ -298,6 +298,26 @@
     var pos = f * f * (3 - 2 * f);
     return { position: pos, speedRatio: 4 * f * (1 - f) };
   }
+  // HSR profile: brisk acceleration (18% of the segment), long
+  // high-speed cruise, firm braking (22%). Same segment duration,
+  // so the chosen focus length is unchanged, but the train spends
+  // most of the segment near top speed instead of easing gently.
+  function easeSegmentHsr(frac) {
+    var f = clamp01(frac);
+    var a = 0.18, d = 0.22;
+    var peak = 1 / (1 - (a + d) / 2); // area under velocity = 1
+    var pos, vel;
+    if (f < a) { vel = peak * f / a; pos = peak * f * f / (2 * a); }
+    else if (f > 1 - d) {
+      var g = 1 - f;
+      vel = peak * g / d;
+      pos = 1 - peak * g * g / (2 * d);
+    } else {
+      vel = peak;
+      pos = peak * a / 2 + peak * (f - a);
+    }
+    return { position: clamp01(pos), speedRatio: vel / peak };
+  }
 
   // Classic-mode motion profile. Each weighted segment is running time
   // plus a station dwell at its arrival end (except the terminus), so
@@ -308,7 +328,7 @@
   // 'dwell' then 'departing' (close + hold, velocity 0, position
   // frozen); running only resumes in the next segment, i.e. the train
   // departs 2 seconds after the doors are fully closed.
-  function classicMotion(progress, stationCount, weights, durationSec) {
+  function classicMotion(progress, stationCount, weights, durationSec, profile) {
     var seg = segmentAt(progress, stationCount, weights);
     var segments = stationCount - 1;
     var w = (weights && weights.length === segments) ? weights : null;
@@ -354,7 +374,7 @@
         runningSec: segmentSec - dwellSec,
         dwellSec: dwellSec, departingSec: departingSec };
     }
-    var eased = easeSegment(raw / (1 - dwellFrac));
+    var eased = (profile === 'hsr' ? easeSegmentHsr : easeSegment)(raw / (1 - dwellFrac));
     return { phase: 'running', velocityRatio: eased.speedRatio,
       segmentProgress: eased.position,
       positionProgress: clamp01((done + segWeight * eased.position) / total),
@@ -528,7 +548,11 @@
     var segmentUnits = SCENE_TRAVEL_UNITS * w / total;
     // velocityRatio is normalised ease derivative (max 1); the true
     // derivative of smoothstep peaks at 1.5x the average speed.
-    return segmentUnits * 1.5 * clamp01(velocityRatio || 0) / runningSec;
+    // HSR visual speed: Hong Kong section runs up to 200 km/h, far
+    // above metro pace; scale scenery/audio speed up while the
+    // focus-duration timing above stays exactly as chosen.
+    var boost = route.line === 'HSR' ? 1.9 : 1;
+    return boost * segmentUnits * 1.5 * clamp01(velocityRatio || 0) / runningSec;
   }
 
   // ----- real route alignment (OSM route relations) -----
@@ -650,7 +674,7 @@
     boardingAnchor: boardingAnchor, BOARD_GRACE_MS: BOARD_GRACE_MS,
     expectedArrivalMs: expectedArrivalMs, estimateRealProgress: estimateRealProgress,
     nextUnlockPrice: nextUnlockPrice, segmentSchedule: segmentSchedule,
-    easeSegment: easeSegment, classicMotion: classicMotion,
+    easeSegment: easeSegment, easeSegmentHsr, classicMotion: classicMotion,
     FOCUS_MIN_MINUTES: FOCUS_MIN_MINUTES,
     FOCUS_MAX_MINUTES: FOCUS_MAX_MINUTES,
     DEFAULT_FOCUS_MINUTES: DEFAULT_FOCUS_MINUTES,

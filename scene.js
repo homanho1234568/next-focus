@@ -1283,12 +1283,14 @@ export function createScene(canvas) {
       // window cutout used for MTR stock would eat dark seats.
       const intMat = key === 'hsr' ? intMatBase : addWindowCutout(intMatBase);
       if (key === 'hsr') {
-        // CR450BF colours are baked per-vertex (palette/lettering
-        // textures do not survive decimation as an atlas).
+        // CR450BF v53: UVs point into the paint/lettering/fin
+        // atlas and decimation never merges across a colour or UV
+        // boundary, so livery stripes, window band and signs stay
+        // crisp instead of smearing into a white model. Atlas is
+        // opaque, so no alpha cutout.
         [extMat, doorIntMat, doorExtMat, intMat].forEach(m => {
-          m.map = null; m.emissiveMap = null;
-          m.vertexColors = true; m.alphaTest = 0;
-          m.emissiveIntensity = 0.35; m.needsUpdate = true;
+          m.alphaTest = 0;
+          m.emissiveIntensity = 0.38; m.needsUpdate = true;
         });
         extMat.side = THREE.DoubleSide;
       }
@@ -1380,7 +1382,7 @@ export function createScene(canvas) {
         doors: !!(geos.doorPosInterior && geos.doorPosExterior),
         bucketTriangles: data.bucketTriangles || null };
       applyViewMode();
-      const hasPanto = key !== 'm';
+      const hasPanto = key !== 'm' && key !== 'hsr'; // CR450BF pantograph is in the model
       oppPantoMesh.visible = hasPanto;
       // Bogie wheels under the two long cars.
       wheelData.length = 0;
@@ -3640,7 +3642,7 @@ export function createScene(canvas) {
     // floor at 0.68): hide them from the interior camera.
     wheelMesh.visible = view !== 'interior' && view !== 'cab';
     fallbackTrain.visible = !loaded && view !== 'interior' && view !== 'cab';
-    pantoMesh.visible = loaded && trainModelKey !== 'm' && view !== 'interior' && view !== 'cab';
+    pantoMesh.visible = loaded && trainModelKey !== 'm' && trainModelKey !== 'hsr' && view !== 'interior' && view !== 'cab';
     proceduralInterior.forEach(m => { m.visible = !loaded; });
     // Procedural straps only for the fallback carriage; the model
     // carriage uses its own poles/straps exactly as authored.
@@ -3755,10 +3757,13 @@ export function createScene(canvas) {
     const moving = journey.mode === 'running' &&
       journey.phase === 'running' && doorsClosed && !departHoldActive;
     if (moving) {
-      const targetSpeed = Math.max(0, Math.min(12, journey.speedUnits > 0
-        ? journey.speedUnits
-        : MAX_SPEED * Math.max(0, Math.min(1, journey.velocityRatio || 0))));
-      const maxDelta = (targetSpeed > speed ? 5 : 8) * dt;
+      const hsrFast = trainModelKey === 'hsr';
+      const targetSpeed = Math.max(0, Math.min(hsrFast ? 24 : 12,
+        journey.speedUnits > 0
+          ? journey.speedUnits
+          : MAX_SPEED * Math.max(0, Math.min(1, journey.velocityRatio || 0))));
+      const maxDelta = (targetSpeed > speed
+        ? (hsrFast ? 11 : 5) : (hsrFast ? 16 : 8)) * dt;
       speed += Math.max(-maxDelta, Math.min(maxDelta, targetSpeed - speed));
       if (targetSpeed === 0 && speed < 0.04) speed = 0;
     } else {
@@ -3793,6 +3798,23 @@ export function createScene(canvas) {
       } else if (moving) {
         const metresPerUnit = alignment.lengthM / 9000;
         chainageM += speed * metresPerUnit * dt;
+        if (trainModelKey === 'hsr' && journey.segFromIndex != null &&
+            journey.segToIndex != null) {
+          // Visual lead: scenery runs ahead of the timing target
+          // mid-segment (peak visual speed well above metro pace)
+          // and settles exactly onto the platform at arrival, so
+          // focus duration and station timing never change.
+          const sc = alignment.stationChainageM;
+          const segLen = Math.abs((sc[journey.segToIndex] || 0) -
+            (sc[journey.segFromIndex] || 0));
+          const frac = Math.max(0, Math.min(1,
+            journey.segFraction != null ? journey.segFraction
+              : journey.segmentProgress || 0));
+          const lead = Math.sin(Math.PI * frac) * segLen * 0.16;
+          chainageM = Math.max(chainageM,
+            Math.min(targetChainageM + lead,
+              (sc[journey.segToIndex] || alignment.lengthM) - 30));
+        }
         if (targetChainageM > chainageM) {
           const corr = (targetChainageM - chainageM) * Math.min(1, dt * 1.2);
           chainageM += Math.min(corr, 10 * dt); // max 10 m/s catch-up
