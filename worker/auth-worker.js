@@ -2,8 +2,11 @@
 // Security standard: PBKDF2 password hash, rotating refresh token in
 // HttpOnly cookie (reuse detection), short-lived access token,
 // guest login, rate limiting, server-side auth guard on sync routes.
-// v48: Google/Apple OAuth (active only when credentials are set as
-// Worker secrets; never faked), WebAuthn passkeys, account settings.
+// v48: Apple OAuth (active only when credentials are set as Worker
+// secrets; never faked), WebAuthn passkeys, account settings.
+// v55: Google Sign-In via GIS ID token flow. The client ID is public;
+// no client secret is needed because the Worker verifies Google's
+// RS256 ID token against Google JWKS and checks aud/iss/exp/nonce.
 const enc = new TextEncoder();
 const ACCESS_TTL = 15 * 60;
 const REFRESH_TTL = 30 * 24 * 3600;
@@ -177,9 +180,16 @@ function validPassword(pw) {
 // ---------- OAuth (Google / Apple) + Passkey + settings (v48) ----------
 const RP_ID = 'nextfocus.homanho.top';
 const ORIGIN = 'https://nextfocus.homanho.top';
+// Public OAuth client identifier (not a secret). It is also embedded
+// in account.js for GIS; backend aud must match it exactly.
+const GOOGLE_CLIENT_ID =
+  '680440687930-skmskbdda9lf54q13nj62tsb97cl8eul.apps.googleusercontent.com';
+function googleClientId(env) {
+  return env.GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID;
+}
 function providerConfig(env) {
   return {
-    google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+    google: !!googleClientId(env),
     apple: !!(env.APPLE_CLIENT_ID && env.APPLE_TEAM_ID &&
       env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY),
     passkey: true,
@@ -222,8 +232,11 @@ async function verifyIdToken(token, jwksUrl, aud, issuers, nonce) {
   if (header.alg !== 'RS256') throw new Error('bad alg');
   if (!issuers.includes(claims.iss)) throw new Error('bad iss');
   if (claims.aud !== aud) throw new Error('bad aud');
-  if (!claims.exp || claims.exp < Math.floor(Date.now() / 1000))
-    throw new Error('expired');
+  const now = Math.floor(Date.now() / 1000);
+  if (!claims.sub) throw new Error('missing sub');
+  if (!claims.exp || claims.exp < now) throw new Error('expired');
+  if (claims.nbf && claims.nbf > now + 60) throw new Error('not yet valid');
+  if (claims.iat && claims.iat > now + 300) throw new Error('bad iat');
   if (nonce && claims.nonce !== nonce) throw new Error('bad nonce');
   let jwks = jwksCache[jwksUrl];
   if (!jwks || jwks.exp < Date.now()) {
@@ -425,12 +438,12 @@ async function handle(env, request) {
   if (path === '/api/auth/register' && method === 'POST') {
     const { email, password } = await readBody(request);
     const em = String(email || '').trim().toLowerCase();
-    if (!EMAIL_RE.test(em)) return err('invalid_email', '電郵格式唔正確，請檢查後再試。');
-    if (!validPassword(password)) return err('weak_password', '密碼要最少 8 個字元，包含數字同符號。');
+    if (!EMAIL_RE.test(em)) return err('invalid_email', '電子郵件格式不正確，請檢查後再試。');
+    if (!validPassword(password)) return err('weak_password', '密碼須至少 8 個字元，並包含數字與符號。');
     if (!await rateLimit(env, 'register:' + ip, 10, 3600))
-      return err('rate_limited', '註冊嘗試太頻密，請一小時後再試。', 429);
+      return err('rate_limited', '註冊嘗試過於頻繁，請一小時後再試。', 429);
     const exists = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(em).first();
-    if (exists) return err('email_taken', '呢個電郵已經註冊，請直接登入。', 409);
+    if (exists) return err('email_taken', '此電子郵件已經註冊，請直接登入。', 409);
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     const user = { id: crypto.randomUUID(), email: em, session_version: 1 };
     await env.DB.prepare(
@@ -444,7 +457,7 @@ async function handle(env, request) {
     const { email, password } = await readBody(request);
     const em = String(email || '').trim().toLowerCase();
     if (!EMAIL_RE.test(em) || typeof password !== 'string' || !password)
-      return err('invalid_input', '請填電郵同密碼。');
+      return err('invalid_input', '請填寫電子郵件與密碼。');
     if (!await rateLimit(env, 'login:' + ip + ':' + em, 10, 900))
       return err('rate_limited', '登入嘗試太多次，請 15 分鐘後再試。', 429);
     const row = await env.DB.prepare(
@@ -454,13 +467,13 @@ async function handle(env, request) {
     const hash = await pbkdf2(password, row ? row.salt : '00'.repeat(16),
       row ? row.iterations : ITERATIONS);
     if (!row || !timingSafeEqual(hash, row.pass_hash))
-      return err('bad_credentials', '電郵或密碼唔正確，請檢查後再試。', 401);
+      return err('bad_credentials', '電子郵件或密碼不正確，請檢查後再試。', 401);
     return authResponse(env, row);
   }
 
   if (path === '/api/auth/guest' && method === 'POST') {
     if (!await rateLimit(env, 'guest:' + ip, 30, 3600))
-      return err('rate_limited', '訪客登入太頻密，請稍後再試。', 429);
+      return err('rate_limited', '訪客登入過於頻繁，請稍後再試。', 429);
     const guestId = 'guest-' + randomToken(12);
     const sig = await hmac(env.AUTH_SECRET, 'guest:' + guestId);
     const cookie = `nf_guest=${guestId}.${sig}; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=${7 * 24 * 3600}`;
@@ -522,7 +535,7 @@ async function handle(env, request) {
     if (!user) return err('unauthorized', '請先登入。', 401);
     const { currentPassword, newPassword } = await readBody(request);
     if (!validPassword(newPassword))
-      return err('weak_password', '新密碼要最少 8 個字元，包含數字同符號。');
+      return err('weak_password', '新密碼須至少 8 個字元，並包含數字與符號。');
     if (!await rateLimit(env, 'chpw:' + user.id, 10, 900))
       return err('rate_limited', '嘗試太多次，請 15 分鐘後再試。', 429);
     const row = await env.DB.prepare(
@@ -530,7 +543,7 @@ async function handle(env, request) {
     if (row.has_password) {
       const hash = await pbkdf2(String(currentPassword || ''), row.salt, row.iterations);
       if (!timingSafeEqual(hash, row.pass_hash))
-        return err('bad_credentials', '現時密碼唔正確。', 401);
+        return err('bad_credentials', '目前密碼不正確。', 401);
     }
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     await env.DB.batch([
@@ -553,7 +566,7 @@ async function handle(env, request) {
     if (row.has_password) {
       const hash = await pbkdf2(String(password || ''), row.salt, row.iterations);
       if (!timingSafeEqual(hash, row.pass_hash))
-        return err('bad_credentials', '密碼唔正確，帳戶未刪除。', 401);
+        return err('bad_credentials', '密碼不正確，帳戶未刪除。', 401);
     } else if (confirm !== 'DELETE') {
       return err('bad_credentials', '請輸入 DELETE 確認刪除帳戶。', 401);
     }
@@ -573,14 +586,59 @@ async function handle(env, request) {
     return json({ ok: true, providers: providerConfig(env) });
   }
 
+  // Google Identity Services (GIS) ID token flow: frontend obtains a
+  // credential from Google and posts it here. No client secret: trust
+  // comes from verifying Google's signature plus aud/iss/exp/nonce.
+  if (path === '/api/auth/google/nonce' && method === 'POST') {
+    if (!await rateLimit(env, 'google-nonce:' + ip, 60, 900))
+      return err('rate_limited', '嘗試過於頻繁，請稍後再試。', 429);
+    return json({ ok: true,
+      nonce: await newChallenge(env, 'google-login', null) });
+  }
+
+  if (path === '/api/auth/google' && method === 'POST') {
+    if (!await rateLimit(env, 'google-login:' + ip, 30, 900))
+      return err('rate_limited', 'Google 登入嘗試太多次，請 15 分鐘後再試。', 429);
+    try {
+      const { credential } = await readBody(request);
+      if (!credential || typeof credential !== 'string')
+        return err('google_failed', '未收到 Google 登入憑證，請再試一次。', 400);
+      const claims = await verifyIdToken(credential,
+        'https://www.googleapis.com/oauth2/v3/certs',
+        googleClientId(env),
+        ['https://accounts.google.com', 'accounts.google.com']);
+      if (!claims.nonce)
+        return err('google_failed', 'Google 登入憑證缺少 nonce，請重新登入。', 401);
+      const nonceOwner = await consumeChallenge(env, 'google-login',
+        String(claims.nonce));
+      if (nonceOwner === undefined)
+        return err('google_failed',
+          'Google 登入憑證已過期或已使用，請重新登入。', 401);
+      if (!claims.email ||
+          (claims.email_verified !== true &&
+           claims.email_verified !== 'true'))
+        return err('google_failed',
+          'Google 帳戶電子郵件未驗證，無法登入。', 401);
+      const user = await oauthUser(env, 'google', claims, claims.name);
+      return authResponse(env, user);
+    } catch (e) {
+      return err('google_failed',
+        'Google 登入驗證失敗，請重新登入；如持續失敗，請檢查 Google Cloud 的 Authorized JavaScript origins 是否包含 https://nextfocus.homanho.top。',
+        401);
+    }
+  }
+
   const oauthStart = path.match(/^\/api\/auth\/oauth\/(google|apple)\/start$/);
   if (oauthStart && method === 'GET') {
     const provider = oauthStart[1];
+    if (provider === 'google' && !env.GOOGLE_CLIENT_SECRET)
+      return err('use_gis',
+        'Google 登入使用 GIS ID token 流程，請返回帳戶面板按下 Google 登入按鈕。', 501);
     if (!providerConfig(env)[provider])
       return err('not_configured',
-        provider + ' 登入尚未設定（欠 OAuth credentials），請用電郵或 Passkey。', 501);
+        provider + ' 登入尚未設定（缺少 OAuth credentials），請使用電子郵件或 Passkey。', 501);
     if (!await rateLimit(env, 'oauth:' + ip, 30, 3600))
-      return err('rate_limited', '嘗試太頻密，請稍後再試。', 429);
+      return err('rate_limited', '嘗試過於頻繁，請稍後再試。', 429);
     const state = randomToken(24), nonce = randomToken(24);
     const exp = Math.floor(Date.now() / 1000) + 600;
     if (provider === 'google') {
@@ -590,7 +648,7 @@ async function handle(env, request) {
       const cookie = oauthCookie(await signedState(env,
         { provider, state, nonce, verifier, exp }));
       const q = new URLSearchParams({
-        client_id: env.GOOGLE_CLIENT_ID,
+        client_id: googleClientId(env),
         redirect_uri: ORIGIN + '/api/auth/oauth/google/callback',
         response_type: 'code', scope: 'openid email profile',
         state, nonce, code_challenge: challenge,
@@ -620,7 +678,7 @@ async function handle(env, request) {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
-          code, client_id: env.GOOGLE_CLIENT_ID,
+          code, client_id: googleClientId(env),
           client_secret: env.GOOGLE_CLIENT_SECRET,
           redirect_uri: ORIGIN + '/api/auth/oauth/google/callback',
           grant_type: 'authorization_code',
@@ -629,7 +687,7 @@ async function handle(env, request) {
       const tokens = await tokenRes.json();
       const claims = await verifyIdToken(tokens.id_token,
         'https://www.googleapis.com/oauth2/v3/certs',
-        env.GOOGLE_CLIENT_ID,
+        googleClientId(env),
         ['https://accounts.google.com', 'accounts.google.com'], saved.nonce);
       const user = await oauthUser(env, 'google', claims, claims.name);
       return oauthFinish(env, user);
@@ -677,7 +735,7 @@ async function handle(env, request) {
 
   if (path === '/api/auth/passkey/register/options' && method === 'POST') {
     const user = await verifyAccess(env, request);
-    if (!user) return err('unauthorized', '請先登入先可以加入 Passkey。', 401);
+    if (!user) return err('unauthorized', '請先登入才可加入 Passkey。', 401);
     const existing = await env.DB.prepare(
       'SELECT credential_id, transports FROM passkeys WHERE user_id = ?')
       .bind(user.id).all();
@@ -735,7 +793,7 @@ async function handle(env, request) {
 
   if (path === '/api/auth/passkey/login/options' && method === 'POST') {
     if (!await rateLimit(env, 'passkey-login:' + ip, 30, 900))
-      return err('rate_limited', '嘗試太頻密，請稍後再試。', 429);
+      return err('rate_limited', '嘗試過於頻繁，請稍後再試。', 429);
     const { email } = await readBody(request);
     let allow = [];
     if (email) {
@@ -810,7 +868,7 @@ async function handle(env, request) {
       if (!user) throw new Error('user missing');
       return authResponse(env, user);
     } catch (e) {
-      return err('passkey_failed', 'Passkey 登入失敗，請再試或用電郵登入。', 401);
+      return err('passkey_failed', 'Passkey 登入失敗，請重試或使用電子郵件登入。', 401);
     }
   }
 
@@ -864,7 +922,7 @@ async function handle(env, request) {
       (user.has_password ? 1 : 0);
     if (remaining < 1)
       return err('last_login_method',
-        '呢個係唯一登入方式，先設定密碼或加入 Passkey 先可以解除綁定。', 409);
+        '此為唯一登入方式，請先設定密碼或加入 Passkey，才可以解除綁定。', 409);
     await env.DB.prepare(
       'DELETE FROM identities WHERE provider = ? AND user_id = ?')
       .bind(identityDelete[1], user.id).run();
@@ -890,7 +948,7 @@ async function handle(env, request) {
 
   if (path === '/api/sync' && method === 'GET') {
     const user = await verifyAccess(env, request);
-    if (!user) return err('unauthorized', '請先登入先可以同步；訪客資料只留喺本機。', 401);
+    if (!user) return err('unauthorized', '請先登入才可同步；訪客資料僅保留在本機。', 401);
     const row = await env.DB.prepare(
       'SELECT data, version, updated_at FROM sync_state WHERE user_id = ?').bind(user.id).first();
     if (!row) return json({ ok: true, data: null, version: 0, updatedAt: null });
@@ -899,16 +957,16 @@ async function handle(env, request) {
 
   if (path === '/api/sync' && method === 'PUT') {
     const user = await verifyAccess(env, request);
-    if (!user) return err('unauthorized', '請先登入先可以同步；訪客資料只留喺本機。', 401);
+    if (!user) return err('unauthorized', '請先登入才可同步；訪客資料僅保留在本機。', 401);
     if (!await rateLimit(env, 'sync:' + user.id, 120, 3600))
-      return err('rate_limited', '同步太頻密，請稍後再試。', 429);
+      return err('rate_limited', '同步過於頻繁，請稍後再試。', 429);
     const body = await readBody(request);
     const data = body && body.data;
     if (!data || typeof data !== 'object' || Array.isArray(data))
-      return err('invalid_input', '同步資料格式唔正確。');
+      return err('invalid_input', '同步資料格式不正確。');
     const serialized = JSON.stringify(data);
     if (serialized.length > 512 * 1024)
-      return err('too_large', '同步資料太大，未能儲存。', 413);
+      return err('too_large', '同步資料過大，無法儲存。', 413);
     const now = Math.floor(Date.now() / 1000);
     const row = await env.DB.prepare(
       'SELECT version FROM sync_state WHERE user_id = ?').bind(user.id).first();
@@ -917,7 +975,7 @@ async function handle(env, request) {
       const fresh = await env.DB.prepare(
         'SELECT data, version, updated_at FROM sync_state WHERE user_id = ?').bind(user.id).first();
       return json({ ok: false, error: 'version_conflict',
-        message: '另一部裝置已經更新咗資料。',
+        message: '另一台裝置已經更新資料。',
         data: fresh ? JSON.parse(fresh.data) : null,
         version: fresh ? fresh.version : 0 }, 409);
     }

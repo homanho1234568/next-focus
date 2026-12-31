@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-HK">
+<html lang="zh-TW">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Next Focus — 列車專注</title>
-<meta name="description" content="Next Focus：搭一程香港鐵路專注。車內車窗實景、經典自選 5 至 60 分鐘或實時班次上真車、免登入。">
+<meta name="description" content="Next Focus：搭乘一程香港鐵路專注。車內車窗實景、經典模式可自選 5 至 60 分鐘，或依即時班次搭乘實際列車，免登入。">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:title" content="Next Focus — 列車專注">
-<meta property="og:description" content="搭一程香港鐵路專注：車內車窗實景、經典自選 5 至 60 分鐘或實時班次上真車、高鐵西九龍往深圳北，免登入。下一站，專注。">
+<meta property="og:description" content="搭乘一程香港鐵路專注：車內車窗實景、經典模式可自選 5 至 60 分鐘，或依即時班次搭乘實際列車；高鐵由西九龍往深圳北，免登入。下一站：專注。">
 <meta property="og:image" content="https://nextfocus.homanho.top/og-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Next Focus — 列車專注">
-<meta name="twitter:description" content="搭一程香港鐵路專注。下一站，專注。">
+<meta name="twitter:description" content="搭乘一程香港鐵路專注。下一站：專注。">
 <meta name="twitter:image" content="https://nextfocus.homanho.top/og-preview.png">
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -24,8 +24,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Next Focus">
-<link rel="stylesheet" href="styles.css?v=48">
-<link rel="stylesheet" href="account.css?v=48">
+<link rel="stylesheet" href="styles.css?v=55">
+<link rel="stylesheet" href="account.css?v=55">
 </head>
 <body data-screen="start">
 <div id="appShell">
@@ -34,7 +34,7 @@
     <div class="brand-mark" aria-hidden="true"><span></span></div>
     <div>
       <div class="brand-name">NEXT FOCUS</div>
-      <div class="brand-sub">下一站，專注 · <span id="buildVersion">v54</span></div>
+      <div class="brand-sub">下一站：專注 · <span id="buildVersion">v55</span></div>
     </div>
   </div>
   <div class="header-actions">
@@ -69,26 +69,26 @@
   <section class="screen screen-start" id="screenStart" aria-label="開始頁">
     <div class="hero">
       <div class="hero-kicker">香港鐵路 · 專注旅程</div>
-      <h1 class="hero-title">下一站，<br>專注。</h1>
-      <p class="hero-sub">坐在車廂內望出車窗，搭一程車完成一節專注。</p>
+      <h1 class="hero-title">下一站：<br>專注。</h1>
+      <p class="hero-sub">坐在車廂內望向車窗，搭乘一程列車完成一段專注。</p>
       <div class="hero-line" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
       <button id="toSelectBtn" class="primary-btn hero-start" type="button">開始</button>
       <div class="how-grid">
-        <div class="how-card"><strong>1 · 揀線</strong><span>東鐵綫免費預設，其他線用車票解鎖（1、3、5、7…）</span></div>
-        <div class="how-card"><strong>2 · 上車</strong><span>經典自選 5 至 60 分鐘可暫停，或上真車實時班次不能暫停</span></div>
-        <div class="how-card"><strong>3 · 到站</strong><span>經典完成得 1 車票，真車完成得 2 車票</span></div>
+        <div class="how-card"><strong>1 · 選擇線</strong><span>東鐵綫免費預設，其他線以車票解鎖（1、3、5、7…）</span></div>
+        <div class="how-card"><strong>2 · 上車</strong><span>經典模式可自選 5 至 60 分鐘並可暫停，或依即時班次搭乘實際列車（無法暫停）</span></div>
+        <div class="how-card"><strong>3 · 到站</strong><span>完成經典模式可獲得 1 張車票，完成實際列車模式可獲得 2 張車票</span></div>
       </div>
     </div>
     <section class="panel stats-panel" aria-label="專注紀錄">
-      <div class="panel-head"><h2>你的旅程</h2></div>
+      <div class="panel-head"><h2>您的旅程</h2></div>
       <div class="stats-grid">
-        <div class="stat"><div class="stat-num" id="statToday">0</div><div class="stat-label">今日程數</div></div>
+        <div class="stat"><div class="stat-num" id="statToday">0</div><div class="stat-label">今日趟數</div></div>
         <div class="stat"><div class="stat-num" id="statMinutes">0</div><div class="stat-label">今日分鐘</div></div>
         <div class="stat"><div class="stat-num" id="statStreak">0</div><div class="stat-label">連續日數</div></div>
         <div class="stat"><div class="stat-num" id="statTotal">0</div><div class="stat-label">累計分鐘</div></div>
       </div>
       <ul class="history" id="history"></ul>
-      <p class="fineprint">未登入時紀錄只儲存在你的裝置；登入帳戶後，車票、解鎖、紀錄同設定會同步到其他裝置。</p>
+      <p class="fineprint">未登入時，紀錄僅儲存在您的裝置；登入帳戶後，車票、解鎖、紀錄與設定將同步至其他裝置。</p>
     </section>
   </section>
 
@@ -96,30 +96,30 @@
   <section class="screen screen-select" id="screenSelect" aria-label="選擇頁" hidden>
     <div class="screen-head">
       <button id="backToStartBtn" class="ghost-btn small" type="button">返回</button>
-      <h2>揀路線、列車同模式</h2>
+      <h2>選擇路線、列車與模式</h2>
     </div>
     <section class="panel journey-panel">
       <div class="route-picker" role="radiogroup" aria-label="選擇路線" id="routePicker"></div>
       <p class="route-note" id="routeNote"></p>
-      <p class="route-note" id="unlockLadder">解鎖新線價格按購買次序上升：1、3、5、7、9、11 車票。經典完成得 1 車票，實時班次完成得 2 車票。</p>
+      <p class="route-note" id="unlockLadder">解鎖新路線的價格依購買順序上升：1、3、5、7、9、11 張車票。完成經典模式可獲得 1 張車票，完成即時班次可獲得 2 張車票。</p>
       <div class="unlock-box" id="unlockBox" hidden>
         <p class="unlock-text" id="unlockText"></p>
         <div class="controls unlock-controls">
-          <button id="unlockConfirm" class="primary-btn" type="button">用車票解鎖</button>
+          <button id="unlockConfirm" class="primary-btn" type="button">以車票解鎖</button>
           <button id="unlockCancel" class="secondary-btn" type="button">取消</button>
         </div>
       </div>
       <p class="field-msg" id="unlockMsg" role="status"></p>
-      <p class="task-label">揀列車（自由配搭，速度跟列車）</p>
+      <p class="task-label">選擇列車（可自由搭配，速度依列車而定）</p>
       <div class="route-picker" role="radiogroup" aria-label="選擇列車" id="trainPicker"></div>
       <p class="field-msg" id="trainMsg" role="status"></p>
 
       <div class="mode-picker" role="radiogroup" aria-label="專注模式">
         <button id="modeClassic" type="button" class="mode-btn active" role="radio" aria-checked="true">
-          <span class="mode-title" id="modeClassicTitle">經典專注</span><span>可臨時停車 · 完成得 1 車票</span>
+          <span class="mode-title" id="modeClassicTitle">經典專注</span><span>可臨時停車 · 完成可獲得 1 張車票</span>
         </button>
         <button id="modeReal" type="button" class="mode-btn" role="radio" aria-checked="false">
-          實時班次上真車<span>完成得 2 車票 · 不能暫停</span>
+          即時班次搭乘實際列車<span>完成可獲得 2 張車票 · 無法暫停</span>
         </button>
       </div>
 
@@ -155,17 +155,17 @@
         <div class="seat-diagram" id="seatDiagram" role="radiogroup" aria-label="車廂座位圖">
           <div class="seat-dir" aria-hidden="true">行車方向</div>
         </div>
-        <p class="fineprint">座位決定車內視角位置同朝向：左／右窗邊、車門企位，前／中／後卡。選擇會記住，下次自動用返。</p>
+        <p class="fineprint">座位決定車內視角位置與朝向：左／右窗邊、車門站位，前／中／後車廂。選擇將被記住，下次自動套用。</p>
       </div>
       </details>
 
-      <label class="task-label" for="taskInput">今程專注做甚麼</label>
+      <label class="task-label" for="taskInput">本趟專注內容</label>
       <input id="taskInput" class="task-input" type="text" maxlength="60"
         placeholder="例如：ICT 練習卷一" autocomplete="off" enterkeyhint="go">
       <p class="field-msg" id="taskMsg" role="status"></p>
 
       <div class="real-panel" id="realPanel" hidden>
-        <p class="real-reward">實時班次完成得 2 車票，不能暫停 — 真車唔會等你。</p>
+        <p class="real-reward">完成即時班次可獲得 2 張車票，且無法暫停——實際列車不會等候您。</p>
         <label class="task-label" for="boardStation">上車站</label>
         <select id="boardStation" class="board-select"></select>
         <div class="rt-foot">
@@ -174,7 +174,7 @@
         </div>
         <div id="realTrains" class="real-trains"></div>
         <p class="field-msg" id="realMsg" role="status"></p>
-        <p class="fineprint">推算跟車：港鐵 API 不提供列車編號或 GPS，本 App 按官方到站預測的時間序列同每段行車時間推算你所乘列車的位置，預測延誤時行程會相應延長。</p>
+        <p class="fineprint">推算跟車：港鐵 API 不提供列車編號或 GPS，本 App 依官方到站預測的時間序列與每段行車時間，推算您所搭乘列車的位置；預測延誤時，行程將相應延長。</p>
       </div>
 
       <div class="controls">
@@ -183,7 +183,7 @@
       <p class="field-msg" id="controlMsg" role="status"></p>
 
       <details class="more-settings">
-        <summary>聲音同畫質</summary>
+        <summary>聲音與畫質</summary>
       <div class="sound-row">
         <button id="soundToggle" type="button" class="sound-btn" aria-pressed="true">聲音：開</button>
         <label class="sound-vol">音量
@@ -191,7 +191,7 @@
         </label>
         <button id="announceToggle" type="button" class="sound-btn" aria-pressed="true">報站：開</button>
         <button id="trilingualToggle" type="button" class="sound-btn" aria-pressed="false">三語報站：關</button>
-        <button id="weatherToggle" type="button" class="sound-btn" aria-pressed="true">實時天氣：開</button>
+        <button id="weatherToggle" type="button" class="sound-btn" aria-pressed="true">即時天氣：開</button>
         <label class="sound-vol">畫質
           <select id="qualitySelect" class="quality-select" aria-label="畫質">
             <option value="auto">自動</option>
@@ -202,34 +202,34 @@
         </label>
       </div>
       <p class="field-msg" id="soundMsg" role="status"></p>
-      <p class="fineprint" id="weatherInfo">太陽位置按香港實時計算；天氣同步載入中（香港天文台開放數據）。</p>
+      <p class="fineprint" id="weatherInfo">太陽位置依香港即時資料計算；天氣資料同步載入中（香港天文台開放資料）。</p>
       </details>
     </section>
 
-    <section class="panel realtime-panel" id="realtimePanel" aria-label="實時班次" hidden>
+    <section class="panel realtime-panel" id="realtimePanel" aria-label="即時班次" hidden>
       <div class="panel-head">
-        <h2>實時班次</h2>
+        <h2>即時班次</h2>
         <span class="live-dot" id="liveDot" aria-hidden="true"></span>
       </div>
       <div class="rt-station" id="rtStation">紅磡站 · 往上水方向</div>
       <div id="rtBody" class="rt-body">
-        <p class="rt-loading">正在載入港鐵實時班次…</p>
+        <p class="rt-loading">正在載入港鐵即時班次…</p>
       </div>
       <div class="rt-foot">
         <span id="rtUpdated">尚未更新</span>
         <button id="rtRetry" class="ghost-btn small" type="button">重新載入</button>
       </div>
-      <p class="fineprint">資料來源：港鐵 Next Train 開放數據（data.gov.hk）。顯示為官方到站預測；3D 列車位置按專注計時及到站資料推算，並非實時 GPS。</p>
+      <p class="fineprint">資料來源：港鐵 Next Train 開放資料（data.gov.hk）。顯示為官方到站預測；3D 列車位置依專注計時及到站資料推算，並非即時 GPS。</p>
     </section>
   </section>
 
   <!-- Page 3: focus (landscape) -->
   <section class="screen screen-focus" id="screenFocus" aria-label="專注頁" hidden>
     <div class="stage" aria-label="3D 列車景觀">
-      <canvas id="scene" aria-label="3D 車內景觀：坐在車廂內望出車窗，列車行經香港鐵路沿線。拖動可 360 度轉動視角。"></canvas>
+      <canvas id="scene" aria-label="3D 車內景觀：坐在車廂內望向車窗，列車行經香港鐵路沿線。拖曳可 360 度旋轉視角。"></canvas>
       <div class="pids" id="pids">
         <div class="pids-head">
-          <span class="pids-service" id="pidsService">各站停車</span>
+          <span class="pids-service" id="pidsService">各站停靠</span>
           <span class="pids-dest"><span class="pids-dir" id="pidsDir">往上水</span><span class="pids-dest-en" id="pidsDestEn">Local for Sheung Shui</span></span>
           <span class="pids-clock" id="pidsClock">--:--</span>
         </div>
@@ -246,11 +246,11 @@
         </div>
         <div class="pids-route" id="pidsRoute"></div>
         <div class="pids-next-line" id="pidsNextLine">下一站 旺角東 · Mong Kok East</div>
-        <div class="pids-note">3D 位置為推算，港鐵未有公開列車 GPS</div>
+        <div class="pids-note">3D 位置為推算，港鐵尚未公開列車 GPS</div>
       </div>
       <div class="pids-mtr" id="pidsMtr" hidden>
         <div class="pm-head">
-          <span class="pm-exit" id="pmExit">請在這邊落車<span>Please exit this side</span></span>
+          <span class="pm-exit" id="pmExit">請在此側下車<span>Please exit this side</span></span>
           <span class="pm-line"><span class="pm-dash"></span><span id="pmLineName">東鐵綫</span></span>
         </div>
         <div class="pm-strip" id="pmStrip"></div>
@@ -265,11 +265,11 @@
         <button id="abandonBtn" class="focus-btn focus-btn-danger" type="button" hidden>放棄此程</button>
         <button id="backToSelectBtn" class="focus-btn" type="button" hidden>返回選擇</button>
       </div>
-      <p class="no-pause-note" id="noPauseNote" hidden>真車行駛中，不能暫停。如要退出，只能放棄此程（不派車票）。</p>
+      <p class="no-pause-note" id="noPauseNote" hidden>實際列車行駛中，無法暫停。如需退出，只能放棄本趟行程（不發放車票）。</p>
       <div class="disrupt-box" id="disruptBox" hidden>
         <p class="disrupt-text" id="disruptText"></p>
         <div class="controls">
-          <button id="transferBtn" class="primary-btn" type="button">轉乘下一班真車</button>
+          <button id="transferBtn" class="primary-btn" type="button">轉乘下一班實際列車</button>
           <button id="toClassicBtn" class="secondary-btn" type="button">轉經典計時</button>
         </div>
       </div>
@@ -281,7 +281,7 @@
         <div class="ticket-earn" id="ticketEarn"></div>
         <div class="controls">
           <button id="breakBtn" class="primary-btn" type="button">到站轉車，休息 5 分鐘</button>
-          <button id="againBtn" class="secondary-btn" type="button">再搭一程</button>
+          <button id="againBtn" class="secondary-btn" type="button">再搭乘一程</button>
         </div>
       </div>
       <div class="cam-row" role="group" aria-label="鏡頭模式">
@@ -293,16 +293,16 @@
         <button type="button" class="cam-btn cam-reset" id="viewReset" aria-label="重置視角"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg><span>重置</span></button>
       </div>
       <div class="announce-bar" id="announceBar" hidden></div>
-      <div class="stage-hint">拖動 360 度轉視角</div>
-      <div class="osm-credit">實景數據 © OpenStreetMap contributors</div>
+      <div class="stage-hint">拖曳 360 度旋轉視角</div>
+      <div class="osm-credit">實景資料 © OpenStreetMap contributors</div>
       <div class="test-badge" id="testBadge" hidden>測試模式</div>
     </div>
   </section>
 
   <footer class="footer">
-    <p>Next Focus 是獨立開發的專注工具，與香港鐵路有限公司無關，亦未獲其認可。路線及站名只作識別用途。</p>
+    <p>Next Focus 是獨立開發的專注工具，與香港鐵路有限公司無關，亦未獲其認可。路線及站名僅作識別用途。</p>
     <p>Next Focus is an independent focus app and is not affiliated with or endorsed by MTR Corporation.</p>
-    <p>窗外實景建築、道路及水體數據來自 OpenStreetMap（© OpenStreetMap contributors，ODbL 授權），建築高度在 OSM 無標籤時為估算。列車外觀、車廂內部模型及站內素材貼圖改編自 Minecraft Transit Railway（MIT License，Copyright © 2022 Jonathan Ho），已移除商標標誌；扶手吊環及報站顯示為原創補充。高鐵 CR450BF-0501 列車模型由 SanbrinaYao Work / GPTAstra_Addon 製作，以 CC BY-NC-SA 4.0 授權（非商業使用、保留署名），本網站免費非商業使用；該模型不屬本項目 MIT 授權範圍。政府 3D 數據為未來升級選項。</p>
+    <p>窗外實景建築、道路及水體資料來自 OpenStreetMap（© OpenStreetMap contributors，ODbL 授權），建築高度在 OSM 無標籤時為估算。列車外觀、車廂內部模型及站內素材貼圖改編自 Minecraft Transit Railway（MIT License，Copyright © 2022 Jonathan Ho），已移除商標標誌；扶手吊環及報站顯示為原創補充。高鐵 CR450BF-0501 列車模型由 SanbrinaYao Work / GPTAstra_Addon 製作，以 CC BY-NC-SA 4.0 授權（非商業使用、保留署名），本網站免費非商業使用；該模型不屬本項目 MIT 授權範圍。政府 3D 數據為未來升級選項。</p>
     <p>Train exterior, carriage interior models and station textures adapted from Minecraft Transit Railway, MIT License, Copyright (c) 2022 Jonathan Ho. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to including the copyright notice and this permission notice in all copies or substantial portions of the Software. The Software is provided "as is", without warranty of any kind.</p>
   </footer>
 </main>
@@ -316,33 +316,33 @@
       </div>
       <button class="account-close" id="accountClose" type="button" aria-label="關閉帳戶">×</button>
     </div>
-    <p class="account-disclaimer" id="acctDisclaimer">登入後，車票、已解鎖路線、專注紀錄同設定會同步到你其他裝置。密碼只會以雜湊儲存，唔會儲存明文。</p>
+    <p class="account-disclaimer" id="acctDisclaimer">登入後，車票、已解鎖路線、專注紀錄與設定將同步至您的其他裝置。密碼僅以雜湊儲存，不會儲存明文。</p>
     <section class="account-sec" id="acctSession" aria-label="登入狀態">
-      <p class="account-status" id="authStatus" role="status">檢查緊登入狀態…</p>
+      <p class="account-status" id="authStatus" role="status">正在檢查登入狀態…</p>
       <div class="auth-actions">
-        <button type="button" class="auth-btn" id="guestBtn">訪客登入（資料只留本機）</button>
+        <button type="button" class="auth-btn" id="guestBtn">訪客登入（資料僅保留在本機）</button>
         <button type="button" class="auth-btn danger" id="logoutBtn" hidden>登出</button>
       </div>
       <form class="auth-change" id="changePwForm" novalidate hidden>
         <h3>更改密碼</h3>
-        <label>現時密碼<input type="password" id="curPw" autocomplete="current-password"></label>
-        <label>新密碼（最少 8 字元，含數字同符號）<input type="password" id="newPw" autocomplete="new-password"></label>
-        <button type="submit" class="auth-btn">更改密碼（其他裝置會登出）</button>
+        <label>目前密碼<input type="password" id="curPw" autocomplete="current-password"></label>
+        <label>新密碼（至少 8 字元，含數字與符號）<input type="password" id="newPw" autocomplete="new-password"></label>
+        <button type="submit" class="auth-btn">更改密碼（其他裝置將登出）</button>
         <p class="account-status" id="changePwStatus" role="status"></p>
       </form>
     </section>
 
     <section class="account-sec" id="acctProfile" aria-label="登入">
       <h3>登入</h3>
-      <p>用註冊電郵同密碼登入，同步你嘅車票、解鎖同紀錄。</p>
+      <p>使用註冊電子郵件與密碼登入，同步您的車票、解鎖與紀錄。</p>
       <!-- Lucian UX/UI Prompt #403 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#403 -->
       <div class="ux u403">
   <form class="u403-form" novalidate>
-    <div class="u403-f"><input class="u403-in" type="email" autocomplete="email" inputmode="email" spellcheck="false"><label>電郵</label></div>
+    <div class="u403-f"><input class="u403-in" type="email" autocomplete="email" inputmode="email" spellcheck="false"><label>電子郵件</label></div>
     <div class="u403-f u403-pw"><input class="u403-in" type="password" autocomplete="off"><label>密碼</label>
       <button type="button" class="u403-eye" aria-label="顯示密碼" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><g class="lid"><path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></g><g class="lash"><path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6"/></g></svg></button>
     </div>
-    <p class="u403-msg" aria-live="polite">請檢查電郵格式</p>
+    <p class="u403-msg" aria-live="polite">請檢查電子郵件格式</p>
     <button type="submit" class="u403-go"><span>登入</span><i aria-hidden="true"></i><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5.5 11.5l4 4L17 7.5"/></svg></button>
   </form>
   <p class="u403-live" role="status"></p>
@@ -351,7 +351,7 @@
 
     <section class="account-sec" aria-label="其他登入方式">
       <h3>第三方登入</h3>
-      <p id="oauthStatus">檢查緊第三方登入設定…</p>
+      <p id="oauthStatus">正在檢查第三方登入設定…</p>
       <!-- Lucian UX/UI Prompt #402 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#402 -->
       <div class="ux u402">
   <div class="u402-st">
@@ -360,17 +360,19 @@
     <button type="button" class="u402-b u402-apple" style="--i:2" data-n="Apple" data-provider="apple"><span class="u402-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span><span class="u402-lb"><span class="u402-tx">Apple 登入</span><span class="u402-badge" aria-hidden="true">未提供</span></span></button>
     <button type="button" class="u402-b u402-google" style="--i:3" data-n="Google" data-provider="google"><span class="u402-ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span><span class="u402-lb"><span class="u402-tx">Google 登入</span><span class="u402-badge" aria-hidden="true">未提供</span></span></button>
   </div>
+  <div id="googleSignInButton" class="google-signin-button" hidden></div>
+  <p id="googleSignInStatus" class="account-status" role="status"></p>
   <p class="u402-live" role="status"></p>
 </div>
     </section>
 
     <section class="account-sec" aria-label="Passkey">
       <h3>Passkey</h3>
-      <p id="passkeyIntro">未登入時撳掣用 Passkey 登入；登入後撳掣為呢部裝置加入 Passkey，之後可以用指紋／面容登入。</p>
+      <p id="passkeyIntro">未登入時，按下按鈕以 Passkey 登入；登入後，按下按鈕為此裝置加入 Passkey，之後可使用指紋／臉部辨識登入。</p>
       <!-- Lucian UX/UI Prompt #407 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#407 -->
       <div class="ux u407">
   <button type="button" class="u407-b">
-    <span class="u407-t" id="passkeyBtnText">用 Passkey 登入</span>
+    <span class="u407-t" id="passkeyBtnText">使用 Passkey 登入</span>
     <svg class="u407-fp" viewBox="0 0 64 64" aria-hidden="true">
       <defs><clipPath class="cp"><rect class="cr" x="0" y="0" width="64" height="66"/></clipPath><linearGradient class="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0"/><stop offset="1" stop-opacity=".24"/></linearGradient></defs>
       <g class="bs">
@@ -393,8 +395,8 @@
 
     <section class="account-sec" id="acctRegister" aria-label="註冊">
       <h3>註冊新帳戶</h3>
-      <p>填電郵同設定密碼（最少 8 字元，含數字同符號）即刻開戶，呢部裝置現有車票同紀錄會併入帳戶。</p>
-      <label class="auth-email-label">註冊電郵<input type="email" id="registerEmail" autocomplete="email" inputmode="email" spellcheck="false" placeholder="you@example.com"></label>
+      <p>填寫電子郵件並設定密碼（至少 8 字元，含數字與符號）即可開立帳戶，此裝置現有的車票與紀錄將併入帳戶。</p>
+      <label class="auth-email-label">註冊電子郵件<input type="email" id="registerEmail" autocomplete="email" inputmode="email" spellcheck="false" placeholder="you@example.com"></label>
       <!-- Lucian UX/UI Prompt #404 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#404 -->
       <div class="ux u404">
   <div class="u404-w">
@@ -403,7 +405,7 @@
     </div>
     <div class="u404-st"><div class="u404-bars" role="meter" aria-label="密碼強度" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><i></i><i></i><i></i><i></i></div><em></em></div>
     <ul class="u404-rules">
-      <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8"/><path d="M5.6 9.3l2.3 2.3 4.6-4.8"/></svg><span>最少 8 個字元</span></li>
+      <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8"/><path d="M5.6 9.3l2.3 2.3 4.6-4.8"/></svg><span>至少 8 個字元</span></li>
       <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8"/><path d="M5.6 9.3l2.3 2.3 4.6-4.8"/></svg><span>包含數字</span></li>
       <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8"/><path d="M5.6 9.3l2.3 2.3 4.6-4.8"/></svg><span>包含符號</span></li>
     </ul>
@@ -415,7 +417,7 @@
 
     <section class="account-sec" id="acctSettings" aria-label="帳戶設定">
       <h3>帳戶設定</h3>
-      <p id="settingsStatus" role="status">登入後可以改顯示名稱、管理第三方綁定同 Passkey。</p>
+      <p id="settingsStatus" role="status">登入後可修改顯示名稱、管理第三方綁定與 Passkey。</p>
       <form class="auth-change" id="profileForm" novalidate hidden>
         <label>顯示名稱<input type="text" id="displayNameInput" maxlength="60" autocomplete="name" placeholder="例如 Homan"></label>
         <button type="submit" class="auth-btn">儲存顯示名稱</button>
@@ -423,12 +425,12 @@
       <div id="linkedAccounts"></div>
       <div id="passkeyList"></div>
       <div class="auth-actions" id="settingsActions" hidden>
-        <button type="button" class="auth-btn" id="addPasskeyBtn">加入 Passkey（呢部裝置）</button>
+        <button type="button" class="auth-btn" id="addPasskeyBtn">加入 Passkey（此裝置）</button>
         <button type="button" class="auth-btn" id="logoutAllBtn">登出所有裝置</button>
       </div>
       <form class="auth-change" id="deleteAccountForm" novalidate hidden>
         <h3>刪除帳戶</h3>
-        <p>刪除後車票、解鎖同紀錄同步資料會一併刪除，唔可以復原。</p>
+        <p>刪除後，車票、解鎖與紀錄的同步資料將一併刪除，且無法復原。</p>
         <label id="deletePwLabel">輸入密碼確認<input type="password" id="deletePw" autocomplete="current-password"></label>
         <label id="deleteConfirmLabel" hidden>輸入 DELETE 確認<input type="text" id="deleteConfirm" autocomplete="off"></label>
         <button type="submit" class="auth-btn danger">永久刪除帳戶</button>
@@ -439,21 +441,21 @@
     <section class="account-sec" id="acctHelp" aria-label="說明">
       <h3>說明</h3>
       <ul class="account-help">
-        <li>帳戶：密碼以 PBKDF2 雜湊儲存；登入憑證用 HttpOnly cookie，登入嘗試有次數限制。</li>
-        <li>同步內容：車票餘額、已解鎖路線、專注紀錄同設定。訪客登入唔同步，資料只留本機。</li>
-        <li>第三方登入：Google／Apple 設定完成後會顯示可用；未設定時按鈕會如實講明。Passkey 登入後可以喺設定加入。</li>
-        <li>忘記密碼：電郵重設尚未設定，請妥善保存密碼；登入後可以喺上面更改密碼。</li>
+        <li>帳戶：密碼以 PBKDF2 雜湊儲存；登入憑證使用 HttpOnly cookie，登入嘗試設有次數限制。</li>
+        <li>同步內容：車票餘額、已解鎖路線、專注紀錄與設定。訪客登入不同步，資料僅保留在本機。</li>
+        <li>第三方登入：Google 使用 Google Identity Services 登入；Apple 未設定時，按鈕將如實說明。使用 Passkey 登入後，可在設定中加入。</li>
+        <li>忘記密碼：電子郵件重設尚未設定，請妥善保存密碼；登入後可在上方更改密碼。</li>
       </ul>
     </section>
 
     <section class="account-sec" aria-label="忘記密碼">
       <h3>忘記密碼</h3>
-      <p>電郵重設密碼尚未設定，填電郵唔會寄出任何電郵。請用返你記得嘅密碼登入，或註冊新帳戶。</p>
+      <p>電子郵件重設密碼尚未設定，填寫電子郵件不會寄出任何郵件。請使用您記得的密碼登入，或註冊新帳戶。</p>
       <!-- Lucian UX/UI Prompt #405 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#405 -->
       <div class="ux u405">
   <div class="u405-box">
     <form class="u405-a" novalidate>
-      <div class="u405-f"><input class="u405-in" type="email" autocomplete="email" spellcheck="false"><label>電郵</label></div>
+      <div class="u405-f"><input class="u405-in" type="email" autocomplete="email" spellcheck="false"><label>電子郵件</label></div>
       <button type="submit" class="u405-send">檢查重設方式</button>
     </form>
     <div class="u405-b">
@@ -463,8 +465,8 @@
         <path class="fr" d="M6 22v28a6 6 0 0 0 6 6h48a6 6 0 0 0 6-6V22L38.6 40.6a4.5 4.5 0 0 1-5.2 0z"/>
         <path class="fl" d="M8 17.5c-1.2-.9-.6-1.5.9-1.5h54.2c1.5 0 2.1.6.9 1.5L38.4 37a4 4 0 0 1-4.8 0z"/>
       </svg>
-      <b>電郵重設未設定</b>
-      <p class="u405-note">冇寄出任何電郵。請用密碼登入，或註冊新帳戶。</p><span class="u405-to"><span class="u405-em"></span><button type="button" class="u405-chg" aria-label="返去表格">返去</button></span>
+      <b>電子郵件重設未設定</b>
+      <p class="u405-note">未寄出任何郵件。請使用密碼登入，或註冊新帳戶。</p><span class="u405-to"><span class="u405-em"></span><button type="button" class="u405-chg" aria-label="返回表格">返回</button></span>
       <button type="button" class="u405-re" disabled><span class="u405-ring" aria-hidden="true"><svg viewBox="0 0 26 26"><circle class="tr" cx="13" cy="13" r="10"/><circle class="pr" cx="13" cy="13" r="10"/></svg><em></em><i></i></span><span class="u405-rl"></span></button>
     </div>
     <span class="u405-plane" aria-hidden="true"><svg viewBox="0 0 30 30"><path class="p1" d="M3 14.2 27 4l-7.6 21.6-5.4-6.2z"/><path class="p2" d="M14 19.4 27 4 11.2 17.6l1.6 6.4z"/></svg></span>
@@ -478,8 +480,8 @@
 <div class="diag" id="diag" hidden></div>
 </div>
 
-<script src="logic.js?v=48"></script>
-<script src="account.js?v=48" defer></script>
-<script type="module" src="app.js?v=48"></script>
+<script src="logic.js?v=55"></script>
+<script src="account.js?v=55" defer></script>
+<script type="module" src="app.js?v=55"></script>
 </body>
 </html>

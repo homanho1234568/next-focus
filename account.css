@@ -457,3 +457,7 @@ body.account-open { overflow: hidden; }
 .settings-row{border:none;border-bottom:1px solid #f1f3f4;border-radius:0;padding:14px 2px}
 .header-account .u408-av{border:none}
 .u408-m{border:none!important}
+
+.google-signin-button{display:flex;justify-content:center;width:min(280px,100%);min-height:46px;margin:10px auto 0}
+.google-signin-button[hidden]{display:none}
+#googleSignInStatus{text-align:center;margin-top:8px}

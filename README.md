@@ -12,22 +12,25 @@
   延長行程，完成得 2 車票；
   列車消失/受阻會顯示轉乘或轉經典計時選項，不會假裝到站
 - 帳戶系統（v48）：電郵註冊／登入、訪客登入、Passkey（WebAuthn）註冊／登入、帳戶設定（顯示名稱、第三方綁定、Passkey 管理、登出所有裝置、刪除帳戶）；登入後車票、解鎖、紀錄、設定經 Worker + D1 跨裝置同步，未登入／訪客只存 localStorage
-- 第三方登入：Google／Apple OAuth 後端同介面已備好，填入 credentials 即啟用（見下）；未設定時介面如實講明，唔會假裝登入。電郵重設密碼尚未設定
-- 安全：PBKDF2 密碼雜湊、HttpOnly 輪換 refresh token、登入 rate limit、同步 API auth guard、OAuth state/nonce/PKCE（Google）同 id_token JWKS 驗證、Passkey challenge 一次性過期
+- 第三方登入：Google 已用 Google Identity Services（GIS）ID token 流程啟用（公開 client ID、毋須 client secret，Worker 驗證 aud／iss／exp／nonce／簽名）；Apple OAuth 未設定時介面如實講明，唔會假裝登入。電郵重設密碼尚未設定
+- 安全：PBKDF2 密碼雜湊、HttpOnly 輪換 refresh token、登入 rate limit、同步 API auth guard、Google GIS id_token JWKS 驗證（aud 必須等於公開 client ID）同一次性 nonce、Passkey challenge 一次性過期
 
-## 啟用 Google／Apple 登入（需要 Homan 提供 credentials）
+## Google／Apple 登入
 
-完整逐步指南（Google Cloud 建 OAuth client、Apple Services ID、redirect URI、
-安全入法）見 `docs/OAUTH-SETUP.md`。credentials 唔好貼入對話或 repo：
-可以直接喺 Cloudflare Dashboard 嘅 Worker `next-focus-auth` Settings →
-Variables and Secrets 入 Secret（部署已加 `keep_bindings`，唔會被洗走），
-或者將以下 key 加入本機 `.secrets.json`（gitignored，唔好入 repo），再行
-`python3 worker/deploy.py`，Worker 會自動加做 secret bindings，介面即顯示可用：
+Google 使用 GIS ID token 流程，毋須 client secret：前端以公開
+client ID `680440687930-skmskbdda9lf54q13nj62tsb97cl8eul.apps.googleusercontent.com`
+取得 Google credential，Worker 以 Google JWKS 驗證 RS256 簽名，並核對
+`aud`、`iss`、`exp`、一次性 nonce 與已驗證電郵。Google Cloud 的
+Authorized JavaScript origins 必須包含 `https://nextfocus.homanho.top`；
+若 origin 未授權，Google 按鈕彈窗會拒絕登入。完整說明見
+`docs/OAUTH-SETUP.md`。
 
-- Google（Google Cloud Console 建立 OAuth 2.0 Web client）：
-  `google_client_id`、`google_client_secret`；
-  Authorized redirect URI 填
-  `https://nextfocus.homanho.top/api/auth/oauth/google/callback`
+Apple 仍需 credentials，唔好貼入對話或 repo：可以直接喺 Cloudflare
+Dashboard 嘅 Worker `next-focus-auth` Settings → Variables and Secrets
+入 Secret（部署已加 `keep_bindings`，唔會被洗走），或者將以下 key
+加入本機 `.secrets.json`（gitignored，唔好入 repo），再行
+`python3 worker/deploy.py`：
+
 - Apple（Apple Developer 建立 Services ID + Sign in with Apple key）：
   `apple_client_id`（Services ID）、`apple_team_id`、`apple_key_id`、
   `apple_private_key`（.p8 內容）；
@@ -252,3 +255,12 @@ Minecraft Transit Railway clone>` (reads assets only).
   本線解鎖（M-train 隨任何市區線），速度曲線、km/h 顯示、PIDS
   版式跟列車唔跟路線。高鐵西九龍至深圳北全程 35 分鐘
   （西九龍至福田 26 分鐘、福田至深圳北 9 分鐘）。
+
+
+## v55 Google 登入（2027-01-01）
+
+- Google 改用 GIS ID token 流程：公開 client ID、毋須 client secret；
+  Worker 驗證 Google JWKS 簽名、`aud`／`iss`／`exp`、一次性 nonce
+  與已驗證電郵，`/api/auth/providers` 回 `google:true`。
+- 帳戶面板顯示 Google 官方按鈕；Authorized JavaScript origins 必須
+  包含 `https://nextfocus.homanho.top`。

@@ -136,7 +136,7 @@
     syncProfileChrome();
     return pullMergePush().then(function () {
       if (reload && !TEST_MODE) {
-        toast('登入成功，資料已同步，重新載入緊…');
+        toast('登入成功，資料已同步，正在重新載入…');
         setTimeout(function () { location.reload(); }, 700);
       }
     });
@@ -154,6 +154,116 @@
 
   // ---------- providers / passkey helpers (v48) ----------
   var providers = { google: false, apple: false, passkey: true };
+  var GOOGLE_CLIENT_ID =
+    '680440687930-skmskbdda9lf54q13nj62tsb97cl8eul.apps.googleusercontent.com';
+  var googleState = { ready: false, rendered: false, error: null,
+    clientId: GOOGLE_CLIENT_ID };
+  window.__googleSignInState = googleState;
+  var googleInitPromise = null;
+  function googleStatus(text) {
+    var el = document.getElementById('googleSignInStatus');
+    if (el) el.textContent = text;
+    var live = document.querySelector('.u402-live');
+    if (live) live.textContent = text;
+  }
+  function loadGoogleScript() {
+    if (window.google && google.accounts && google.accounts.id)
+      return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var existing = document.querySelector(
+        'script[src="https://accounts.google.com/gsi/client"]');
+      if (existing) {
+        existing.addEventListener('load', resolve, { once: true });
+        existing.addEventListener('error', reject, { once: true });
+        return;
+      }
+      var script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.onload = resolve;
+      script.onerror = function () {
+        reject(new Error('無法載入 Google 登入元件，請檢查網路後再試。'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  function handleGoogleCredential(response) {
+    if (!response || !response.credential) {
+      googleStatus('Google 未傳回登入憑證，請再試一次。');
+      initGoogleSignIn(true);
+      return;
+    }
+    googleStatus('已取得 Google 憑證，正在驗證並同步您的資料…');
+    api('/api/auth/google', { method: 'POST',
+      body: { credential: response.credential } }).then(function (res) {
+      if (!res.ok) {
+        googleStatus(res.message || 'Google 登入失敗，請再試一次。');
+        toast(res.message || 'Google 登入失敗，請再試一次。');
+        initGoogleSignIn(true);
+        return;
+      }
+      accessToken = res.accessToken; authUser = res.user;
+      if (authUser && authUser.email) saveProfile(authUser.email);
+      googleStatus('Google 登入成功，正在同步您的資料…');
+      syncProfileChrome();
+      afterAuth(true);
+    }).catch(function () {
+      googleStatus('無法連接伺服器，Google 登入未完成，請檢查網路後再試。');
+      initGoogleSignIn(true);
+    });
+  }
+  function initGoogleSignIn(force) {
+    if (!providers.google) return Promise.resolve(false);
+    if (googleInitPromise && !force) return googleInitPromise;
+    googleState.ready = false;
+    googleState.rendered = false;
+    googleState.error = null;
+    googleStatus('正在準備 Google 登入…');
+    googleInitPromise = api('/api/auth/google/nonce',
+      { method: 'POST', body: {} }).then(function (res) {
+      if (!res.ok || !res.nonce)
+        throw new Error(res.message || '無法取得 Google 登入 nonce。');
+      return loadGoogleScript().then(function () { return res.nonce; });
+    }).then(function (nonce) {
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredential,
+        nonce: nonce,
+        auto_select: false,
+        cancel_on_tap_outside: true,
+        ux_mode: 'popup',
+        use_fedcm_for_prompt: true
+      });
+      var host = document.getElementById('googleSignInButton');
+      var custom = document.querySelector('.u402-google');
+      if (!host) throw new Error('找不到 Google 登入按鈕位置。');
+      host.innerHTML = '';
+      host.hidden = false;
+      google.accounts.id.renderButton(host, {
+        type: 'standard', theme: 'outline', size: 'large',
+        text: 'signin_with', shape: 'rectangular',
+        logo_alignment: 'left', width: 280, locale: 'zh_TW'
+      });
+      if (custom) custom.hidden = true;
+      googleState.ready = true;
+      googleState.rendered = true;
+      googleStatus('Google 登入可用，請按下上方 Google 按鈕。');
+      return true;
+    }).catch(function (e) {
+      googleState.error = String(e && e.message || e);
+      googleStatus('Google 登入準備失敗：' + googleState.error +
+        ' 請檢查網路，或使用電子郵件／Passkey 登入。');
+      var custom = document.querySelector('.u402-google');
+      var host = document.getElementById('googleSignInButton');
+      if (custom) custom.hidden = false;
+      if (host) host.hidden = true;
+      googleInitPromise = null;
+      return false;
+    });
+    return googleInitPromise;
+  }
+  window.__initGoogleSignIn = initGoogleSignIn;
   function b64urlToBuf(v) {
     var b64 = String(v).replace(/-/g, '+').replace(/_/g, '/');
     while (b64.length % 4) b64 += '=';
@@ -173,15 +283,15 @@
   }
   function registerPasskey(statusEl) {
     function say(t) { if (statusEl) statusEl.textContent = t; }
-    if (!accessToken) { say('請先登入，先可以加入 Passkey。'); return Promise.resolve(false); }
+    if (!accessToken) { say('請先登入，才可加入 Passkey。'); return Promise.resolve(false); }
     if (!passkeySupported()) {
-      say('呢部裝置／瀏覽器唔支援 WebAuthn，冇建立 passkey。');
+      say('此裝置／瀏覽器不支援 WebAuthn，未建立 passkey。');
       return Promise.resolve(false);
     }
-    say('準備加入 Passkey，請跟裝置提示驗證…');
+    say('準備加入 Passkey，請依裝置提示驗證…');
     return api('/api/auth/passkey/register/options',
       { method: 'POST', body: {} }).then(function (res) {
-      if (!res.ok) throw new Error(res.message || '拎唔到註冊選項');
+      if (!res.ok) throw new Error(res.message || '無法取得註冊選項');
       var o = res.options;
       o.challenge = b64urlToBuf(o.challenge);
       o.user.id = b64urlToBuf(o.user.id);
@@ -201,13 +311,13 @@
         } });
     }).then(function (res) {
       if (!res.ok) throw new Error(res.message || '註冊失敗');
-      say('Passkey 已加入，之後可以用指紋／面容登入。');
+      say('Passkey 已加入，之後可使用指紋／臉部辨識登入。');
       toast('Passkey 已加入。');
       if (window.__loadSettings) window.__loadSettings();
       return true;
     }).catch(function (e) {
       say(e && e.name === 'NotAllowedError' ?
-        '已取消或裝置未完成驗證，冇建立 passkey。' :
+        '已取消或裝置未完成驗證，未建立 passkey。' :
         'Passkey 註冊失敗：' + (e.message || e) + '，請再試。');
       return false;
     });
@@ -215,15 +325,15 @@
   function loginPasskey(statusEl) {
     function say(t) { if (statusEl) statusEl.textContent = t; }
     if (!passkeySupported()) {
-      say('呢部裝置／瀏覽器唔支援 WebAuthn，請用電郵登入。');
+      say('此裝置／瀏覽器不支援 WebAuthn，請使用電子郵件登入。');
       return Promise.resolve(false);
     }
-    say('準備 Passkey 登入，請跟裝置提示驗證…');
+    say('準備 Passkey 登入，請依裝置提示驗證…');
     var emailEl = emailInput403;
     return api('/api/auth/passkey/login/options', { method: 'POST',
       body: { email: emailEl ? emailEl.value.trim() : '' } })
     .then(function (res) {
-      if (!res.ok) throw new Error(res.message || '拎唔到登入選項');
+      if (!res.ok) throw new Error(res.message || '無法取得登入選項');
       var o = res.options;
       o.challenge = b64urlToBuf(o.challenge);
       (o.allowCredentials || []).forEach(function (c) {
@@ -242,7 +352,7 @@
       if (!res.ok) throw new Error(res.message || '登入失敗');
       accessToken = res.accessToken; authUser = res.user;
       if (authUser.email) saveProfile(authUser.email);
-      say('Passkey 登入成功，同步緊你嘅資料…');
+      say('Passkey 登入成功，正在同步您的資料…');
       afterAuth(true);
       return true;
     }).catch(function (e) {
@@ -294,28 +404,28 @@
     if (authUser && !authUser.guest) {
       if (name) name.textContent = authUser.displayName || authUser.email;
       if (sub) sub.textContent = '已登入 · 跨裝置同步';
-      setAuthStatus('已登入：' + authUser.email + '。車票、解鎖、紀錄同設定會自動同步。');
+      setAuthStatus('已登入：' + authUser.email + '。車票、解鎖、紀錄與設定將自動同步。');
       if (logoutBtn) logoutBtn.hidden = false;
       if (guestBtn) guestBtn.hidden = true;
       if (changeForm) changeForm.hidden = false;
     } else if (authUser && authUser.guest) {
       if (name) name.textContent = '訪客';
-      if (sub) sub.textContent = '訪客模式 · 資料只留本機';
-      setAuthStatus('訪客模式：資料只留喺呢部裝置，唔會同步。註冊帳戶先可以跨裝置同步。');
+      if (sub) sub.textContent = '訪客模式 · 資料僅保留本機';
+      setAuthStatus('訪客模式：資料僅保留在此裝置，不會同步。註冊帳戶才可跨裝置同步。');
       if (logoutBtn) logoutBtn.hidden = false;
       if (guestBtn) guestBtn.hidden = true;
       if (changeForm) changeForm.hidden = true;
     } else {
       if (name) name.textContent = '未登入';
       if (sub) sub.textContent = '登入後跨裝置同步';
-      setAuthStatus('未登入。登入或註冊後，車票、解鎖、紀錄同設定會跨裝置同步。');
+      setAuthStatus('未登入。登入或註冊後，車票、解鎖、紀錄與設定將跨裝置同步。');
       if (logoutBtn) logoutBtn.hidden = true;
       if (guestBtn) guestBtn.hidden = false;
       if (changeForm) changeForm.hidden = true;
     }
     var pkText = document.getElementById('passkeyBtnText');
     if (pkText) pkText.textContent = (authUser && !authUser.guest) ?
-      '加入 Passkey' : '用 Passkey 登入';
+      '加入 Passkey' : '使用 Passkey 登入';
     if (window.__acctChrome) window.__acctChrome(authUser);
     return authUser;
   }
@@ -423,13 +533,13 @@
       var email = em.value.trim();
       if (!EMAIL_RE.test(email) || !pw.value) {
         shake(!EMAIL_RE.test(email) ? fs[0] : fs[1]);
-        msg.textContent = !EMAIL_RE.test(email) ? '請檢查電郵格式。' : '請填密碼。';
+        msg.textContent = !EMAIL_RE.test(email) ? '請檢查電子郵件格式。' : '請填密碼。';
         msg.classList.remove('is-ok-msg'); msg.classList.add('is-on');
         live.textContent = msg.textContent;
         return;
       }
       go.classList.add('is-busy'); go.setAttribute('aria-busy', 'true');
-      live.textContent = '登入緊…';
+      live.textContent = '正在登入…';
       msg.classList.remove('is-on');
       api('/api/auth/login', { method: 'POST',
         body: { email: email, password: pw.value } }).then(function (res) {
@@ -446,13 +556,13 @@
         pw.value = ''; pw.type = 'password';
         eye.setAttribute('aria-pressed', 'false'); ups[1]();
         go.classList.add('is-ok');
-        msg.textContent = '登入成功，同步緊你嘅資料…';
+        msg.textContent = '登入成功，正在同步您的資料…';
         msg.classList.add('is-on', 'is-ok-msg');
         live.textContent = msg.textContent;
         afterAuth(true);
       }).catch(function () {
         go.classList.remove('is-busy'); go.removeAttribute('aria-busy');
-        msg.textContent = '連唔到伺服器，請檢查網絡後再試。';
+        msg.textContent = '無法連接伺服器，請檢查網路後再試。';
         msg.classList.remove('is-ok-msg'); msg.classList.add('is-on');
         live.textContent = msg.textContent;
       });
@@ -481,9 +591,16 @@
         if (st.classList.contains('is-pick')) return;
         var name = b.getAttribute('data-n');
         var provider = b.getAttribute('data-provider');
+        if (provider === 'google') {
+          live.textContent = '正在準備 Google 登入…';
+          initGoogleSignIn(true).then(function (ok) {
+            if (ok) toast('Google 登入已準備好，請按下 Google 按鈕。');
+          });
+          return;
+        }
         if (provider && providers[provider]) {
-          live.textContent = '去緊 ' + name + ' 登入…';
-          toast('去緊 ' + name + ' 登入…');
+          live.textContent = '正在前往 ' + name + ' 登入…';
+          toast('正在前往 ' + name + ' 登入…');
           location.href = '/api/auth/oauth/' + provider + '/start';
           return;
         }
@@ -502,7 +619,7 @@
           b.classList.remove('is-busy'); b.removeAttribute('aria-busy');
           b.classList.add('is-ok');
           live.textContent = name + ' 登入未提供';
-          toast(provider ? name + ' 登入尚未設定（欠 OAuth credentials），請用電郵、Passkey 或訪客登入。' : name + ' 登入未提供，請用電郵、Passkey 或訪客登入。');
+          toast(provider ? name + ' 登入尚未設定（缺少 OAuth credentials），請用電子郵件、Passkey 或訪客登入。' : name + ' 登入未提供，請用電子郵件、Passkey 或訪客登入。');
           setTimeout(function () {
             b.classList.remove('is-ok', 'is-pick');
             bs.forEach(function (o, k) {
@@ -613,19 +730,19 @@
       var emailEl = document.getElementById('registerEmail');
       var email = emailEl ? emailEl.value.trim() : '';
       if (!EMAIL_RE.test(email)) {
-        live.textContent = '請先填正確嘅註冊電郵。';
-        toast('請先填正確嘅註冊電郵。');
+        live.textContent = '請先填寫正確的註冊電子郵件。';
+        toast('請先填寫正確的註冊電子郵件。');
         if (emailEl) emailEl.focus({ preventScroll: true });
         return;
       }
       if (!ready) {
-        live.textContent = '密碼要最少 8 字元，包含數字同符號。';
-        toast('密碼要最少 8 字元，包含數字同符號。');
+        live.textContent = '密碼須至少 8 字元，並包含數字與符號。';
+        toast('密碼須至少 8 字元，並包含數字與符號。');
         inp.focus({ preventScroll: true });
         return;
       }
       go.classList.add('is-busy'); go.setAttribute('aria-busy', 'true');
-      live.textContent = '註冊緊…';
+      live.textContent = '正在註冊…';
       api('/api/auth/register', { method: 'POST',
         body: { email: email, password: inp.value } }).then(function (res) {
         go.classList.remove('is-busy'); go.removeAttribute('aria-busy');
@@ -639,11 +756,11 @@
         inp.value = ''; inp.type = 'password';
         eye.setAttribute('aria-pressed', 'false'); sync();
         go.classList.add('is-ok');
-        live.textContent = '註冊成功，同步緊你嘅資料…';
+        live.textContent = '註冊成功，正在同步您的資料…';
         afterAuth(true);
       }).catch(function () {
         go.classList.remove('is-busy'); go.removeAttribute('aria-busy');
-        live.textContent = '連唔到伺服器，請檢查網絡後再試。';
+        live.textContent = '無法連接伺服器，請檢查網路後再試。';
         toast(live.textContent);
       });
     });
@@ -690,7 +807,7 @@
       pr.style.transition = 'none'; pr.style.strokeDashoffset = '0';
       void pr.offsetWidth; pr.style.transition = '';
       num.textContent = left; rl.textContent = '再次檢查';
-      re.setAttribute('aria-label', '再次檢查要等 ' + left + ' 秒');
+      re.setAttribute('aria-label', '再次檢查須等待 ' + left + ' 秒');
       tick = setInterval(function () {
         left -= 1;
         pr.style.strokeDashoffset = (62.8 * (1 - left / COOL)).toFixed(1);
@@ -700,7 +817,7 @@
           re.disabled = false; re.classList.add('is-ready');
           re.removeAttribute('aria-label'); pr.style.strokeDashoffset = '0';
         } else {
-          re.setAttribute('aria-label', '再次檢查要等 ' + left + ' 秒');
+          re.setAttribute('aria-label', '再次檢查須等待 ' + left + ' 秒');
         }
       }, 1000);
     }
@@ -708,7 +825,7 @@
       em.textContent = email;
       root.classList.add('is-sent');
       form.inert = true; b.inert = false;
-      live.textContent = '電郵重設未設定，冇寄出任何電郵';
+      live.textContent = '電子郵件重設未設定，未寄出任何電子郵件';
       cool();
     }
     form.addEventListener('submit', function (e) {
@@ -718,7 +835,7 @@
       if (!EMAIL_RE.test(v)) {
         shake(f);
         inp.setAttribute('aria-invalid', 'true');
-        live.textContent = '請檢查電郵格式。';
+        live.textContent = '請檢查電子郵件格式。';
         inp.focus();
         return;
       }
@@ -730,8 +847,8 @@
     re.addEventListener('click', function () {
       if (re.disabled) return;
       fly(re);
-      live.textContent = '電郵重設未設定，冇寄出任何電郵';
-      toast('電郵重設未設定，請用密碼登入或註冊新帳戶。');
+      live.textContent = '電子郵件重設未設定，未寄出任何電子郵件';
+      toast('電子郵件重設未設定，請使用密碼登入或註冊新帳戶。');
       cool();
     });
     root.querySelector('.u405-chg').addEventListener('click', function () {
@@ -752,16 +869,16 @@
     var form = document.getElementById('changePwForm');
     if (guestBtn) guestBtn.addEventListener('click', function () {
       guestBtn.disabled = true;
-      setAuthStatus('訪客登入緊…');
+      setAuthStatus('訪客正在登入…');
       api('/api/auth/guest', { method: 'POST', body: {} }).then(function (res) {
         guestBtn.disabled = false;
         if (!res.ok) { setAuthStatus(res.message || '訪客登入失敗，請稍後再試。'); return; }
         authUser = res.user; accessToken = null;
         syncProfileChrome();
-        toast('訪客模式：資料只留喺呢部裝置。');
+        toast('訪客模式：資料僅保留在此裝置。');
       }).catch(function () {
         guestBtn.disabled = false;
-        setAuthStatus('連唔到伺服器，請檢查網絡後再試。');
+        setAuthStatus('無法連接伺服器，請檢查網路後再試。');
       });
     });
     if (logoutBtn) logoutBtn.addEventListener('click', function () {
@@ -770,10 +887,10 @@
         logoutBtn.disabled = false;
         accessToken = null; authUser = null; syncVersion = 0;
         syncProfileChrome();
-        toast('已登出。本機資料保留喺呢部裝置。');
+        toast('已登出。本機資料保留在此裝置。');
       }).catch(function () {
         logoutBtn.disabled = false;
-        toast('登出失敗，請檢查網絡後再試。');
+        toast('登出失敗，請檢查網路後再試。');
       });
     });
     if (form) form.addEventListener('submit', function (e) {
@@ -782,10 +899,10 @@
       var cur = document.getElementById('curPw').value;
       var next = document.getElementById('newPw').value;
       if (!cur || next.length < 8 || !/\d/.test(next) || !/[^A-Za-z0-9\s]/.test(next)) {
-        status.textContent = '新密碼要最少 8 字元，包含數字同符號。';
+        status.textContent = '新密碼須至少 8 字元，並包含數字與符號。';
         return;
       }
-      status.textContent = '更改緊密碼…';
+      status.textContent = '正在更改密碼…';
       api('/api/auth/change-password', { method: 'POST',
         body: { currentPassword: cur, newPassword: next } }).then(function (res) {
         if (!res.ok) { status.textContent = res.message || '更改失敗，請稍後再試。'; return; }
@@ -795,7 +912,7 @@
         status.textContent = '密碼已更改，其他裝置已登出。';
         syncProfileChrome();
       }).catch(function () {
-        status.textContent = '連唔到伺服器，請檢查網絡後再試。';
+        status.textContent = '無法連接伺服器，請檢查網路後再試。';
       });
     });
   })();
@@ -811,7 +928,7 @@
     var deleteForm = document.getElementById('deleteAccountForm');
     function say(t) { if (statusEl) statusEl.textContent = t; }
     function fmtDate(sec) {
-      return sec ? new Date(sec * 1000).toLocaleDateString('zh-HK') : '';
+      return sec ? new Date(sec * 1000).toLocaleDateString('zh-TW') : '';
     }
     function renderSettings(data) {
       if (nameInput) nameInput.value =
@@ -823,8 +940,8 @@
         var label = prov === 'google' ? 'Google' : 'Apple';
         html += '<div class="settings-row"><span>' + label +
           (linked ? '<small>已綁定 ' + (linked.email || '') + '</small>'
-            : '<small>' + (providers[prov] ? '未綁定，登出後用 ' + label +
-                ' 登入同一電郵即自動綁定' : '尚未設定 OAuth credentials') +
+            : '<small>' + (providers[prov] ? '未綁定，登出後使用 ' + label +
+                ' 登入同一電子郵件即自動綁定' : '尚未設定') +
               '</small>') + '</span>' +
           (linked ? '<button type="button" class="auth-btn danger" ' +
             'data-unlink="' + prov + '">解除綁定</button>' : '') + '</div>';
@@ -834,7 +951,7 @@
       var keys = data.passkeys || [];
       var kh = '<div class="settings-list"><h4>Passkey</h4>';
       if (!keys.length)
-        kh += '<div class="settings-row"><span>未有 Passkey<small>撳「加入 Passkey」用指紋／面容登入</small></span></div>';
+        kh += '<div class="settings-row"><span>尚無 Passkey<small>按下「加入 Passkey」以指紋／臉部辨識登入</small></span></div>';
       keys.forEach(function (k) {
         kh += '<div class="settings-row"><span>' + k.name +
           '<small>建立於 ' + fmtDate(k.createdAt) +
@@ -848,12 +965,12 @@
     function loadSettings() {
       if (!accessToken) return;
       api('/api/auth/settings').then(function (res) {
-        if (!res.ok) { say(res.message || '拎唔到設定。'); return; }
+        if (!res.ok) { say(res.message || '無法取得設定。'); return; }
         providers = res.providers || providers;
         renderSettings(res);
         say('已登入：' + res.user.email +
-          (res.user.hasPassword ? '' : '（未設定密碼，可以喺上面設定）'));
-      }).catch(function () { say('連唔到伺服器，設定未載入。'); });
+          (res.user.hasPassword ? '' : '（未設定密碼，可以在上方設定）'));
+      }).catch(function () { say('無法連接伺服器，設定未載入。'); });
     }
     window.__loadSettings = loadSettings;
     window.__acctChrome = function (user) {
@@ -870,8 +987,8 @@
         curPw.parentElement.hidden = signedIn && user.hasPassword === false;
       if (!signedIn) {
         say(user && user.guest ?
-          '訪客模式冇帳戶設定，註冊或登入後先可以管理。' :
-          '登入後可以改顯示名稱、管理第三方綁定同 Passkey。');
+          '訪客模式沒有帳戶設定，註冊或登入後才可以管理。' :
+          '登入後可修改顯示名稱、管理第三方綁定與 Passkey。');
         if (linkedEl) linkedEl.innerHTML = '';
         if (keysEl) keysEl.innerHTML = '';
       } else {
@@ -880,14 +997,14 @@
     };
     if (profileForm) profileForm.addEventListener('submit', function (e) {
       e.preventDefault();
-      say('儲存緊顯示名稱…');
+      say('正在儲存顯示名稱…');
       api('/api/auth/settings/profile', { method: 'POST',
         body: { displayName: nameInput.value.trim() } }).then(function (res) {
         if (!res.ok) { say(res.message || '儲存失敗，請再試。'); return; }
         if (authUser) authUser.displayName = res.displayName;
         syncProfileChrome();
         say('顯示名稱已儲存。');
-      }).catch(function () { say('連唔到伺服器，請檢查網絡後再試。'); });
+      }).catch(function () { say('無法連接伺服器，請檢查網路後再試。'); });
     });
     var addBtn = document.getElementById('addPasskeyBtn');
     if (addBtn) addBtn.addEventListener('click', function () {
@@ -897,17 +1014,17 @@
     var allBtn = document.getElementById('logoutAllBtn');
     if (allBtn) allBtn.addEventListener('click', function () {
       allBtn.disabled = true;
-      say('登出緊所有裝置…');
+      say('正在登出所有裝置…');
       api('/api/auth/logout-all', { method: 'POST', body: {} })
         .then(function (res) {
           allBtn.disabled = false;
           if (!res.ok) { say(res.message || '操作失敗，請再試。'); return; }
           accessToken = res.accessToken; authUser = res.user;
           syncProfileChrome();
-          say('其他裝置已登出，呢部裝置保持登入。');
+          say('其他裝置已登出，此裝置保持登入。');
         }).catch(function () {
           allBtn.disabled = false;
-          say('連唔到伺服器，請檢查網絡後再試。');
+          say('無法連接伺服器，請檢查網路後再試。');
         });
     });
     document.addEventListener('click', function (e) {
@@ -919,7 +1036,7 @@
           { method: 'DELETE' }).then(function (res) {
           if (!res.ok) { say(res.message || '解除綁定失敗。'); unlink.disabled = false; return; }
           say('已解除綁定。'); loadSettings();
-        }).catch(function () { say('連唔到伺服器，請再試。'); unlink.disabled = false; });
+        }).catch(function () { say('無法連接伺服器，請再試。'); unlink.disabled = false; });
       }
       if (delkey) {
         delkey.disabled = true;
@@ -927,7 +1044,7 @@
           { method: 'DELETE' }).then(function (res) {
           if (!res.ok) { say(res.message || '刪除 Passkey 失敗。'); delkey.disabled = false; return; }
           say('Passkey 已刪除。'); loadSettings();
-        }).catch(function () { say('連唔到伺服器，請再試。'); delkey.disabled = false; });
+        }).catch(function () { say('無法連接伺服器，請再試。'); delkey.disabled = false; });
       }
     });
     if (deleteForm) deleteForm.addEventListener('submit', function (e) {
@@ -943,7 +1060,7 @@
         body.password = document.getElementById('deletePw').value;
         if (!body.password) { dStatus.textContent = '請輸入密碼確認。'; return; }
       }
-      dStatus.textContent = '刪除緊帳戶…';
+      dStatus.textContent = '正在刪除帳戶…';
       api('/api/auth/account', { method: 'DELETE', body: body })
         .then(function (res) {
           if (!res.ok) {
@@ -955,7 +1072,7 @@
           dStatus.textContent = '帳戶已刪除。';
           toast('帳戶已刪除。');
         }).catch(function () {
-          dStatus.textContent = '連唔到伺服器，帳戶未刪除。';
+          dStatus.textContent = '無法連接伺服器，帳戶未刪除。';
         });
     });
     // Provider availability + OAuth return handling.
@@ -968,10 +1085,11 @@
         if (providers.google) ready.push('Google');
         if (providers.apple) ready.push('Apple');
         if (st) st.textContent = ready.length ?
-          ready.join('、') + ' 登入可用；Kakao／NAVER 未提供。' :
-          'Google／Apple 登入尚未設定（欠 OAuth credentials），' +
-          '後端同介面已備好，填入 credentials 即啟用。' +
-          '而家可以用電郵、Passkey 或訪客登入。';
+          ready.join('、') + ' 登入可用；' +
+            (providers.apple ? '' : 'Apple 尚未設定；') +
+            'Kakao／NAVER 未提供。' :
+          '第三方登入尚未設定，目前可使用電子郵件、Passkey 或訪客登入。';
+        if (providers.google) initGoogleSignIn(false);
         document.querySelectorAll('.u402-b[data-provider]').forEach(
           function (b) {
             var prov = b.getAttribute('data-provider');
@@ -984,8 +1102,8 @@
       var params = new URLSearchParams(location.search);
       if (params.has('auth') || params.has('auth_error')) {
         toast(params.get('auth') === 'ok' ?
-          '第三方登入成功，同步緊你嘅資料…' :
-          '第三方登入失敗，請再試或用電郵登入。');
+          '第三方登入成功，正在同步您的資料…' :
+          '第三方登入失敗，請重試或使用電子郵件登入。');
         params.delete('auth'); params.delete('auth_error');
         history.replaceState(null, '', location.pathname +
           (params.toString() ? '?' + params : ''));

@@ -1,7 +1,7 @@
 // Next Focus - app logic: focus sessions (classic + real train), sound,
 // announcements, real-time MTR data, PWA install.
 import { createScene } from './scene.js?v=48';
-const BUILD = 'v54';
+const BUILD = 'v55';
 import { createAudio } from './audio.js?v=48';
 
 const L = window.NextFocusLogic;
@@ -99,7 +99,7 @@ function announce(lines, announceOpts) {
     : audio.announce(lines, announceOpts);
   if (soundSettings.enabled && soundSettings.announcements && !result.spoken &&
       (result.reason === 'unavailable' || result.reason === 'no-voice')) {
-    setMsg('soundMsg', '此裝置未有可用報站語音，報站會以文字顯示。', 'error');
+    setMsg('soundMsg', '此裝置尚無可用的報站語音，報站將以文字顯示。', 'error');
   }
   return result;
 }
@@ -139,7 +139,7 @@ function announceTemplate(build, display, chime) {
   triLangs().forEach(lang => items.push(...build(lang)));
   const result = audio.announceFragments(items, { chime: !!chime, display });
   if (soundSettings.enabled && soundSettings.announcements && !result.spoken) {
-    setMsg('soundMsg', '此裝置未有可用報站語音，報站會以文字顯示。', 'error');
+    setMsg('soundMsg', '此裝置尚無可用的報站語音，報站將以文字顯示。', 'error');
   }
   return result;
 }
@@ -151,7 +151,7 @@ const lineFrag = (lang, code) =>
 function announceNextStation(station) {
   const others = (INTERCHANGE_LINES[station.code] || [])
     .filter(code => code !== route.line);
-  const display = '下一站，' + station.zh + '。車門將會喺右邊打開。' +
+  const display = '下一站：' + station.zh + '。車門將於右側開啟。' +
     (others.length ? '乘客可以轉乘' +
       others.map(c => LINE_NAMES[c][0]).join('、') + '。' : '') +
     '請勿靠近車門。 Next station, ' + station.en +
@@ -174,7 +174,7 @@ function announceNextStation(station) {
 }
 function announceArrivedAt(station, terminus) {
   const display = station.zh + '站，已到達。請小心月台空隙。' +
-    (terminus ? '終點站，請所有乘客落車。多謝乘搭。' : '') +
+    (terminus ? '終點站，請所有乘客下車。感謝搭乘。' : '') +
     ' We have arrived at ' + station.en + '. Please mind the gap.';
   announceTemplate(lang => {
     const items = terminus
@@ -194,18 +194,18 @@ function announcePlatformArriving(platformNo) {
   const p = Math.min(4, Math.max(1, platformNo || 1));
   announceTemplate(lang => [frag(lang, 'platform-arriving'),
     frag(lang, 'platform-' + p), frag(lang, 'platform-stand-back')],
-    '列車即將到達' + p + '號月台，請企喺黃線後面。' +
+    '列車即將抵達' + p + '號月台，請站於黃線後方。' +
     ' The train is now arriving at Platform ' + p + '.', true);
 }
 function announceNotInService() {
   announceTemplate(lang => [frag(lang, 'not-in-service')],
-    '呢班列車不載客，請勿上車。 This train is not in service.', true);
+    '本班列車不載客，請勿上車。 This train is not in service.', true);
 }
 function announceDisruption(causeKey) {
   announceTemplate(lang => [frag(lang, 'disruption-due-to'),
     frag(lang, causeKey || 'cause-data'), frag(lang, 'impact-disrupted'),
     frag(lang, 'advice-check-screen')],
-    '由於未能更新列車預測，列車服務受阻，請留意畫面指示。' +
+    '由於無法更新列車預測，列車服務受阻，請留意畫面指示。' +
     ' Train services are disrupted. Please check the screen for options.', true);
 }
 
@@ -248,7 +248,7 @@ try {
 } catch { /* keep default seat */ }
 function seatLabelText() {
   const car = (SEAT_CARS.find(c => c[0] === seatChoice.car) || [])[1] || '中卡';
-  return car + ' · ' + (seatChoice.type === 'door' ? '車門企位'
+  return car + ' · ' + (seatChoice.type === 'door' ? '車門站位'
     : seatChoice.side === 'left' ? '左邊窗' : '右邊窗');
 }
 function applySeatChoice() {
@@ -277,7 +277,7 @@ function buildSeatPicker() {
     lab.textContent = carZh;
     row.appendChild(lab);
     [['left', 'window', '左窗', '窗邊座'],
-     ['right', 'door', '車門', '企位'],
+     ['right', 'door', '車門', '站位'],
      ['right', 'window', '右窗', '窗邊座']].forEach(([side, type, zh, sub]) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -314,14 +314,14 @@ scene.setQuality(qualitySetting);
 const WEATHER_KEY = 'nextfocus-weather-sync' + SUFFIX;
 let weatherSync = localStorage.getItem(WEATHER_KEY) !== 'off';
 function applyWeatherToggle() {
-  $('weatherToggle').textContent = '實時天氣：' + (weatherSync ? '開' : '關');
+  $('weatherToggle').textContent = '即時天氣：' + (weatherSync ? '開' : '關');
   $('weatherToggle').setAttribute('aria-pressed', String(weatherSync));
 }
 async function refreshWeather() {
   if (!weatherSync) {
     scene.setWeather(null);
     $('weatherInfo').textContent =
-      '太陽位置按香港實時計算；實時天氣同步已關閉。';
+      '太陽位置依香港即時資料計算；即時天氣同步已關閉。';
     return;
   }
   try {
@@ -345,18 +345,18 @@ async function refreshWeather() {
       : fog > 0 ? '有霧' : cloud > 0.7 ? '多雲' : cloud > 0.2 ? '部分時間有陽光'
       : '天晴') + (temp != null ? ' · ' + temp + '°C' : '');
     const updated = data.updateTime
-      ? new Date(data.updateTime).toLocaleTimeString('zh-HK',
+      ? new Date(data.updateTime).toLocaleTimeString('zh-TW',
         { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
     scene.setWeather({ rain, cloud, fog, label,
       source: '香港天文台開放數據' });
-    $('weatherInfo').textContent = '實時天氣：' + label +
+    $('weatherInfo').textContent = '即時天氣：' + label +
       '（香港天文台開放數據' + (updated ? '，' + updated + ' 更新' : '') +
-      '）；太陽位置按香港實時計算。';
+      '）；太陽位置依香港即時資料計算。';
   } catch (err) {
     // Offline / blocked: keep real sun position, no fake weather.
     scene.setWeather(null);
     $('weatherInfo').textContent =
-      '太陽位置按香港實時計算；天氣資料暫時載入唔到，稍後自動再試。';
+      '太陽位置依香港即時資料計算；天氣資料暫時無法載入，稍後將自動重試。';
   }
 }
 applyWeatherToggle();
@@ -392,8 +392,8 @@ function applyViewMode() {
     btn.setAttribute('aria-pressed', String(on));
   });
   $('scene').setAttribute('aria-label', viewMode === 'window'
-    ? '3D 車內景觀：坐在車廂內望出車窗，列車行經香港鐵路沿線。拖動可 360 度轉動視角。'
-    : '3D 列車景觀：列車行經香港鐵路沿線。拖動可 360 度轉動視角。');
+    ? '3D 車內景觀：坐在車廂內望向車窗，列車行經香港鐵路沿線。拖曳可 360 度旋轉視角。'
+    : '3D 列車景觀：列車行經香港鐵路沿線。拖曳可 360 度旋轉視角。');
 }
 document.querySelectorAll('.cam-btn[data-cam]').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -425,10 +425,10 @@ function buildRoutePicker() {
     const from = r.stations[0], to = r.stations[r.stations.length - 1];
     btn.innerHTML =
       '<span class="chip-line"><span class="chip-dot" style="background:' + (locked ? '#9fb0bc' : r.color) + '"></span>' +
-      r.lineZh + '</span><span class="chip-route">' + from.zh + ' → ' + to.zh + ' · 經典 ' + focusMinutes + ' 分鐘</span>' +
+      r.lineZh + '</span><span class="chip-route">' + from.zh + ' → ' + to.zh + ' · 經典模式 ' + focusMinutes + ' 分鐘</span>' +
       (locked ? '<br><span class="chip-price">' + unlockPrice() + ' 車票解鎖</span>' : '');
     btn.setAttribute('aria-label', locked
-      ? r.lineZh + '，未解鎖，用 ' + unlockPrice() + ' 車票解鎖'
+      ? r.lineZh + '，未解鎖，以 ' + unlockPrice() + ' 車票解鎖'
       : r.lineZh + '，' + from.zh + '到' + to.zh);
     btn.addEventListener('click', () => locked ? askUnlock(r) : selectRoute(r));
     picker.appendChild(btn);
@@ -542,7 +542,7 @@ function selectRoute(r) {
   if (sessionMode === 'real') loadRealTrains();
   setMsg('controlMsg', '已選擇' + r.lineZh + '：' + r.stations[0].zh + ' → ' +
     r.stations[r.stations.length - 1].zh +
-    (sessionMode === 'classic' ? '，經典 ' + focusMinutes + ' 分鐘一程' : '') +
+    (sessionMode === 'classic' ? '，經典模式 ' + focusMinutes + ' 分鐘一趟' : '') +
     '。', 'ok');
 }
 
@@ -550,16 +550,16 @@ function askUnlock(r) {
   const price = unlockPrice();
   if (tickets.balance < price) {
     $('unlockBox').hidden = true;
-    setMsg('unlockMsg', '車票不足：解鎖下一條線需要 ' + price + ' 車票，你現有 ' +
-      tickets.balance + ' 張。完成專注賺車票（經典 1 張、實時班次 2 張）之後再嚟解鎖' + r.lineZh + '。', 'error');
+    setMsg('unlockMsg', '車票不足：解鎖下一條路線需要 ' + price + ' 張車票，您現有 ' +
+      tickets.balance + ' 張。完成專注可取得車票（經典模式 1 張、即時班次 2 張）後再解鎖' + r.lineZh + '。', 'error');
     return;
   }
   pendingUnlock = r;
-  $('unlockText').textContent = '用 ' + price + ' 車票解鎖' + r.lineZh + '（' +
+  $('unlockText').textContent = '以 ' + price + ' 張車票解鎖' + r.lineZh + '（' +
     r.stations[0].zh + ' → ' + r.stations[r.stations.length - 1].zh +
-    '）？解鎖後永久可用，你現有 ' + tickets.balance + ' 張車票。下一條線將會係 ' +
+    '）？解鎖後永久可用，您現有 ' + tickets.balance + ' 張車票。下一條路線將為' +
     (price + 2) + ' 車票。';
-  $('unlockConfirm').textContent = '用 ' + price + ' 車票解鎖';
+  $('unlockConfirm').textContent = '以 ' + price + ' 張車票解鎖';
   $('unlockBox').hidden = false;
   setMsg('unlockMsg', '');
 }
@@ -570,7 +570,7 @@ function confirmUnlock() {
   const price = unlockPrice();
   if (tickets.balance < price) {
     $('unlockBox').hidden = true;
-    setMsg('unlockMsg', '車票不足：解鎖需要 ' + price + ' 車票，你現有 ' + tickets.balance + ' 張。', 'error');
+    setMsg('unlockMsg', '車票不足：解鎖需要 ' + price + ' 張車票，您現有 ' + tickets.balance + ' 張。', 'error');
     pendingUnlock = null;
     return;
   }
@@ -583,7 +583,7 @@ function confirmUnlock() {
   buildRoutePicker();
   buildTrainPicker();
   selectRoute(r);
-  setMsg('unlockMsg', '已解鎖' + r.lineZh + '，扣咗 ' + price + ' 車票，餘下 ' +
+  setMsg('unlockMsg', '已解鎖' + r.lineZh + '，已扣除 ' + price + ' 張車票，餘下 ' +
     tickets.balance + ' 張。下一條線解鎖價 ' + unlockPrice() + ' 車票。', 'ok');
 }
 
@@ -591,7 +591,7 @@ $('unlockConfirm').addEventListener('click', confirmUnlock);
 $('unlockCancel').addEventListener('click', () => {
   pendingUnlock = null;
   $('unlockBox').hidden = true;
-  setMsg('unlockMsg', '已取消解鎖，冇扣車票。', '');
+  setMsg('unlockMsg', '已取消解鎖，未扣除車票。', '');
 });
 
 function applyRouteChrome() {
@@ -618,16 +618,16 @@ function applyModeChrome() {
   $('modeClassic').disabled = sessionActive();
   $('modeReal').disabled = sessionActive() || route.real === false;
   $('modeReal').querySelector('span:last-child').textContent = route.real === false
-    ? route.lineZh + '無公開實時班次，只設經典模式'
-    : '完成得 2 車票 · 不能暫停';
-  $('modeClassicTitle').textContent = '經典 ' + focusMinutes + ' 分鐘';
+    ? route.lineZh + '無公開即時班次，僅設經典模式'
+    : '完成可獲得 2 張車票 · 無法暫停';
+  $('modeClassicTitle').textContent = '經典模式 ' + focusMinutes + ' 分鐘';
   $('realPanel').hidden = sessionMode !== 'real';
   renderDurationPicker();
 }
 function setSessionMode(mode) {
   if (sessionActive()) return;
   if (mode === 'real' && route.real === false) {
-    setMsg('controlMsg', route.lineZh + '無公開實時班次 API，只設經典模式，唔會扮實時。', 'error');
+    setMsg('controlMsg', route.lineZh + '無公開即時班次 API，僅設經典模式，不會假裝為即時模式。', 'error');
     return;
   }
   sessionMode = mode;
@@ -639,9 +639,9 @@ function setSessionMode(mode) {
   audio.uiClick();
   if (mode === 'real') {
     loadRealTrains();
-    setMsg('controlMsg', '實時班次模式：揀上車站，再撳一班真車上車。完成得 2 車票，不能暫停。', 'ok');
+    setMsg('controlMsg', '即時班次模式：選擇上車站，再選擇下一班實際列車上車。完成可獲得 2 張車票，無法暫停。', 'ok');
   } else {
-    setMsg('controlMsg', '經典模式：' + focusMinutes + ' 分鐘一程，可臨時停車，完成得 1 車票。', 'ok');
+    setMsg('controlMsg', '經典模式：' + focusMinutes + ' 分鐘一趟，可臨時停車，完成可獲得 1 張車票。', 'ok');
   }
 }
 $('modeClassic').addEventListener('click', () => setSessionMode('classic'));
@@ -671,9 +671,9 @@ function renderDurationPicker() {
   $('durationPlus').disabled = sessionActive() ||
     focusMinutes >= L.FOCUS_MAX_MINUTES;
   $('durationNote').textContent = sessionMode === 'real'
-    ? '實時班次按真車程行駛，唔受此設定影響；切換經典模式將以 ' +
-      focusMinutes + ' 分鐘一程。'
-    : '經典一程 ' + focusMinutes + ' 分鐘，可臨時停車，完成得 1 車票。';
+    ? '即時班次依實際車程行駛，不受此設定影響；切換至經典模式將以 ' +
+      focusMinutes + ' 分鐘一趟。'
+    : '經典模式一趟 ' + focusMinutes + ' 分鐘，可臨時停車，完成可獲得 1 張車票。';
 }
 function setFocusMinutes(value) {
   focusMinutes = L.clampFocusMinutes(value);
@@ -1011,8 +1011,8 @@ function render() {
   $('timer').textContent = timerText;
   $('timerState').textContent = departing && state === 'running' ? '即將開車'
     : dwellStation && state === 'running' ? '停站中' : {
-    idle: sessionMode === 'real' ? '揀一班真車' : '未出發',
-    running: sessionMode === 'real' ? '真車行駛中' : '行駛中',
+    idle: sessionMode === 'real' ? '選擇一班實際列車' : '未出發',
+    running: sessionMode === 'real' ? '實際列車行駛中' : '行駛中',
     paused: '臨時停車', waiting: '月台等候', disrupted: '班次受阻',
     arrived: '已到站', break: '到站轉車 · 休息中', breakDone: '休息完成'
   }[state];
@@ -1046,7 +1046,7 @@ function render() {
   // code chip, transfer box, route line with dots.
   {
     const dest = route.stations[route.stations.length - 1];
-    $('pidsService').textContent = sessionMode === 'real' ? '實時班次' : '各站停車';
+    $('pidsService').textContent = sessionMode === 'real' ? '即時班次' : '各站停靠';
     $('pidsDestEn').textContent = 'Local for ' + dest.en;
     $('pidsClock').textContent = hkClock(now);
     $('pidsCode').textContent = shown.code;
@@ -1091,8 +1091,8 @@ function render() {
       $('pmLineName').textContent = route.lineZh;
       const exitThisSide = seatChoice.side === 'right';
       $('pmExit').innerHTML = (exitThisSide
-        ? '請在這邊落車<span>Please exit this side</span>'
-        : '請在另一邊落車<span>Please exit the other side</span>');
+        ? '請在此側下車<span>Please exit this side</span>'
+        : '請在另一側下車<span>Please exit the other side</span>');
       $('pmNext').textContent = sign.mainLabel + ' ' + shown.zh + ' · ' +
         shown.en + (labelledNext
           ? '　下一站 ' + labelledNext.zh + ' · ' + labelledNext.en : '');
@@ -1153,7 +1153,7 @@ function render() {
     (state === 'waiting' || state === 'running' || state === 'disrupted'));
   $('abandonBtn').hidden = !(state === 'running' || state === 'paused' ||
     state === 'waiting' || state === 'disrupted');
-  $('abandonBtn').textContent = abandonArmed ? '確定放棄此程？' : '放棄此程';
+  $('abandonBtn').textContent = abandonArmed ? '確定放棄本趟行程？' : '放棄此程';
   $('backToSelectBtn').hidden = !(state === 'idle' || state === 'break' || state === 'breakDone');
   $('ticket').hidden = state !== 'arrived';
   $('taskInput').disabled = sessionActive();
@@ -1237,7 +1237,7 @@ announceStandBack();
 }
 
 function hkClock(ms) {
-  return new Intl.DateTimeFormat('zh-Hant-HK', {
+  return new Intl.DateTimeFormat('zh-TW', {
     timeZone: 'Asia/Hong_Kong', hour: '2-digit', minute: '2-digit', hour12: false
   }).format(new Date(ms));
 }
@@ -1377,7 +1377,7 @@ announceTemplate(lang => [frag(lang, 'arrived'),
         if (state !== 'running') return;
         announce([
           { id: 'zh-stand-back', text: '請勿靠近車門。', lang: 'zh' },
-          { text: '下一站，' + route.stations[1].zh + '。', lang: 'zh' },
+          { text: '下一站：' + route.stations[1].zh + '。', lang: 'zh' },
           { id: 'en-stand-back', text: 'Please stand back from the doors.', lang: 'en' },
           { text: 'Next station, ' + route.stations[1].en + '.', lang: 'en' }
         ]);
@@ -1454,7 +1454,7 @@ $('backToSelectBtn').addEventListener('click', () => showScreen('select'));
 function requireTask() {
   const task = $('taskInput').value.trim();
   if (!task) {
-    setMsg('taskMsg', '先寫低今程要專注做甚麼，再出發。', 'error');
+    setMsg('taskMsg', '請先寫下本趟要專注的事項，再出發。', 'error');
     $('taskInput').focus();
     return '';
   }
@@ -1489,7 +1489,7 @@ function startJourney() {
   render();
   startTicking();
   saveActiveSession(true);
-  setMsg('controlMsg', '月台等候：列車約 10 秒後到站，經典 ' + focusMinutes +
+  setMsg('controlMsg', '月台等候：列車約 10 秒後到站，經典模式 ' + focusMinutes +
     ' 分鐘專注計時上車後開始。', 'ok');
 announcePlatformArriving(1);
   // Warm shaders/textures/announcement clips during the ~10 s
@@ -1510,7 +1510,7 @@ function togglePause() {
     state = 'paused';
     audio.setRunning(0);
     audio.softBeep();
-    setMsg('controlMsg', '臨時停車中，計時已暫停。準備好就按「繼續行駛」。', '');
+    setMsg('controlMsg', '臨時停車中，計時已暫停。準備就緒後，請按下「繼續行駛」。', '');
   } else if (state === 'paused') {
     state = 'running';
     endAt = Date.now() + remaining * 1000;
@@ -1529,8 +1529,8 @@ function abandon() {
     abandonArmed = true;
     render();
     setMsg('controlMsg', sessionMode === 'real'
-      ? '真車唔會等你：再按一次「確定放棄此程」就會落車取消，不派車票，紀錄會標示已放棄。'
-      : '再按一次「確定放棄此程」就會取消今程，不會記錄。', 'error');
+      ? '實際列車不會等候您：再按一次「確定放棄本趟行程」即會下車取消，不發放車票，紀錄將標示為已放棄。'
+      : '再按一次「確定放棄本趟行程」即會取消本趟行程，且不會記錄。', 'error');
     return;
   }
   if (sessionMode === 'real' && real) {
@@ -1552,7 +1552,7 @@ function abandon() {
   buildTrainPicker();
   buildBoardStations();
   if (sessionMode === 'real') loadRealTrains();
-  setMsg('controlMsg', '此程已取消。調整好再出發。', '');
+  setMsg('controlMsg', '本趟行程已取消。調整完成後再出發。', '');
   showScreen('select');
   refreshRealtime(true);
 }
@@ -1603,15 +1603,15 @@ function arrive() {
   buildBoardStations();
   $('ticketEarn').textContent = earned
     ? '+' + reward + ' 車票（餘額 ' + tickets.balance + ' 張）' +
-      (wasReal ? ' · 實時班次完成獎勵' : '') +
-      (TEST_SECONDS ? ' · 測試模式，唔計入正式餘額' : '')
+      (wasReal ? ' · 即時班次完成獎勵' : '') +
+      (TEST_SECONDS ? ' · 測試模式，不計入正式餘額' : '')
     : '';
   $('ticketRoute').textContent = fromStation.zh + ' → ' + toStation.zh;
   $('ticketTask').textContent = '專注事項：' + currentTask;
   $('ticketMeta').textContent = route.lineZh + ' · ' +
-    (wasReal ? '實時班次 · 專注 ' + sessionMinutes + ' 分鐘'
-      : '經典 ' + sessionMinutes + ' 分鐘') + ' · ' +
-    new Intl.DateTimeFormat('zh-Hant-HK', {
+    (wasReal ? '即時班次 · 專注 ' + sessionMinutes + ' 分鐘'
+      : '經典模式 ' + sessionMinutes + ' 分鐘') + ' · ' +
+    new Intl.DateTimeFormat('zh-TW', {
       timeZone: 'Asia/Hong_Kong', month: 'numeric', day: 'numeric',
       hour: '2-digit', minute: '2-digit', hour12: false
     }).format(new Date()) + ' 到站';
@@ -1623,7 +1623,7 @@ function arrive() {
     audio.doorOpening();
 announceArrivedAt(toStation, true);
   }, Math.max(chimeMs, 600));
-  setMsg('controlMsg', '到站。完成一程專注，+' + reward + ' 車票已存入你的旅程紀錄。', 'ok');
+  setMsg('controlMsg', '到站。完成一趟專注，+' + reward + ' 張車票已存入您的旅程紀錄。', 'ok');
   if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
 }
 
@@ -1648,7 +1648,7 @@ function finishBreak() {
   render();
   audio.arrivalChime();
   showScreen('select');
-  setMsg('controlMsg', '休息完成。寫低下一程要做的事，再出發。', 'ok');
+  setMsg('controlMsg', '休息完成。寫下下一趟要做的事，再出發。', 'ok');
   if (navigator.vibrate) navigator.vibrate(120);
 }
 
@@ -1665,7 +1665,7 @@ $('againBtn').addEventListener('click', () => {
   $('taskInput').value = '';
   showScreen('select');
   $('taskInput').focus();
-  setMsg('controlMsg', '已回到出發站，寫低下一程的專注事項。', '');
+  setMsg('controlMsg', '已回到出發站，寫下下一趟的專注事項。', '');
 });
 $('taskInput').addEventListener('keydown', e => {
   if (e.key === 'Enter' && state === 'idle' && sessionMode === 'classic') startJourney();
@@ -1690,8 +1690,8 @@ $('announceToggle').addEventListener('click', () => {
   if (soundSettings.announcements) {
     const info = audio.voiceInfo();
     setMsg('soundMsg', info.available && info.cantonese
-      ? '報站已開（粵語優先，之後英文）。'
-      : '報站已開，但此裝置未有可用粵語語音，會以文字顯示。', info.cantonese ? 'ok' : 'error');
+      ? '報站已開啟（粵語優先，其後為英文）。'
+      : '報站已開啟，但此裝置尚無可用的粵語語音，將以文字顯示。', info.cantonese ? 'ok' : 'error');
   } else {
     setMsg('soundMsg', '報站已關，車廂聲不受影響。', '');
   }
@@ -1701,7 +1701,7 @@ $('trilingualToggle').addEventListener('click', () => {
   saveSoundSettings();
   renderSoundControls();
   setMsg('soundMsg', soundSettings.trilingual
-    ? '三語報站已開（粵語、普通話、英文；高鐵一向三語）。'
+    ? '三語報站已開啟（粵語、普通話、英文；高鐵一向提供三語報站）。'
     : '三語報站已關（粵語、英文；高鐵仍三語）。', 'ok');
 });
 $('soundVolume').addEventListener('input', e => {
@@ -1771,10 +1771,10 @@ async function loadRealTrains() {
         ' 到' + station.zh + ' · 專注至' + endStation.zh +
         (plan.endsEarly ? '（列車終點）' : '') + '</div></div>' +
         '<span class="train-eta">' + (mins <= 0 ? '即將到站' : mins + ' 分鐘') +
-        '<small>完成得 2 車票</small></span>' +
+        '<small>完成可獲得 2 張車票</small></span>' +
         '<span class="train-board">上車</span>';
       btn.setAttribute('aria-label', '上車：往' + destName[0] + '，' + train.plat +
-        ' 號月台，約 ' + mins + ' 分鐘到站，完成得 2 車票，不能暫停');
+        ' 號月台，約 ' + mins + ' 分鐘到站，完成可獲得 2 張車票，無法暫停');
       btn.addEventListener('click', () => boardRealTrain(train, plan));
       wrap.appendChild(btn);
     });
@@ -1784,8 +1784,8 @@ async function loadRealTrains() {
   } catch (err) {
     $('realTrains').innerHTML = '';
     $('realUpdated').textContent = '班次載入失敗';
-    setMsg('realMsg', '未能載入實時班次（' + String(err && err.message || err) +
-      '）。請檢查網絡後按「重新載入班次」。', 'error');
+    setMsg('realMsg', '無法載入即時班次（' + String(err && err.message || err) +
+      '）。請檢查網路後按下「重新載入班次」。', 'error');
   } finally {
     realListLoading = false;
     $('realRetry').disabled = false;
@@ -1809,8 +1809,8 @@ function boardRealTrain(train, plan, transferElapsedSec) {
   // the list instead. Within the dwell grace, anchor to now.
   const boarding = L.boardingAnchor(train.timeMs, now);
   if (!boarding.ok) {
-    setMsg('realMsg', '呢班車已經開出' + route.stations[boardIndex].zh +
-      '站，班次列表已更新，請揀下一班。', 'error');
+    setMsg('realMsg', '本班車已駛離' + route.stations[boardIndex].zh +
+      '站，班次列表已更新，請選擇下一班。', 'error');
     loadRealTrains();
     return;
   }
@@ -1852,7 +1852,7 @@ function boardRealTrain(train, plan, transferElapsedSec) {
         '的列車將於 ' + hkClock(boarding.anchorMs) + ' 到達。', lang: 'zh' },
       { text: 'Please wait on the platform. Your train arrives at ' + hkClock(boarding.anchorMs) + '.', lang: 'en' }
     ]);
-    setMsg('controlMsg', '已加入此班真車：月台等候中，列車到站即開始專注。完成得 2 車票，不能暫停。', 'ok');
+    setMsg('controlMsg', '已加入本班實際列車：正在月台等候，列車到站即開始專注。完成可獲得 2 張車票，無法暫停。', 'ok');
   }
   showScreen('focus');
   scheduleRealPoll(400);
@@ -1877,7 +1877,7 @@ function departRealTrain() {
   setTimeout(() => {
     if (state !== 'running' && state !== 'disrupted') return;
     announce([
-      { text: '車門即將關閉。下一站，' + nextStation.zh + '。', lang: 'zh' },
+      { text: '車門即將關閉。下一站：' + nextStation.zh + '。', lang: 'zh' },
       { text: 'Doors closing. Next station, ' + nextStation.en + '.', lang: 'en' }
     ]);
     audio.setRunning(currentVelocity);
@@ -1889,7 +1889,7 @@ function departRealTrain() {
   buildRoutePicker();
   buildTrainPicker();
   render();
-  setMsg('controlMsg', '真車已開出，專注開始。真車行駛中，不能暫停；完成得 2 車票。', 'ok');
+  setMsg('controlMsg', '實際列車已駛離，專注開始。實際列車行駛中，無法暫停；完成可獲得 2 張車票。', 'ok');
 }
 
 function scheduleRealPoll(delayMs) {
@@ -1969,7 +1969,7 @@ async function pollRealInner() {
         if (idx === real.endIndex) endMatch = match;
       }
       if (isdelay && state === 'running') {
-        setMsg('realMsg', '港鐵顯示服務延誤，行程按最新預測延長，專注時間繼續計算。', 'error');
+        setMsg('realMsg', '港鐵顯示服務延誤，行程依最新預測延長，專注時間繼續計算。', 'error');
       }
     }
     // If the boarding train is delayed, shift the end anchor by the
@@ -1998,14 +1998,14 @@ async function pollRealInner() {
       // wall-clock grace as 2 missed polls did at 30s, so a train
       // briefly absent from downstream lists is not declared gone.
       if (real.missedPolls >= 4 && state !== 'disrupted') {
-        enterDisruption('你所乘的列車已從官方預測中消失（可能服務受阻或列車調度改變）。已累積的專注時間會保留，你可以轉乘下一班真車，或轉經典計時完成此程。');
+        enterDisruption('您所搭乘的列車已從官方預測中消失（可能因服務受阻或列車調度改變）。已累積的專注時間將保留，您可以轉乘下一班實際列車，或轉為經典計時完成本趟行程。');
       }
     } else if (anyMatch) {
       real.missedPolls = 0;
       if (state === 'disrupted') {
         state = real.departed ? 'running' : 'waiting';
         $('disruptBox').hidden = true;
-        setMsg('realMsg', '已重新跟上列車預測，繼續行程。', 'ok');
+        setMsg('realMsg', '已重新同步列車預測，繼續行程。', 'ok');
       }
     }
     render();
@@ -2015,9 +2015,9 @@ async function pollRealInner() {
     real.stale = true;
     const backoff = L.realPollDelayMs(real.pollErrors);
     setMsg('realMsg', '更新列車預測失敗（' + String(err && err.message || err) +
-      '），將於 ' + Math.round(backoff / 1000) + ' 秒後重試；行程按上次預測繼續，不會假裝到站。', 'error');
+      '），將於 ' + Math.round(backoff / 1000) + ' 秒後重試；行程依上次預測繼續，不會假裝到站。', 'error');
     if (real.pollErrors >= 3 && state === 'running') {
-      enterDisruption('連續多次未能更新列車預測。已累積的專注時間會保留，你可以轉乘下一班真車，或轉經典計時完成此程；系統仍會繼續嘗試跟車。');
+      enterDisruption('連續多次無法更新列車預測。已累積的專注時間將保留，您可以轉乘下一班實際列車，或轉為經典計時完成本趟行程；系統仍將繼續嘗試追蹤列車。');
     }
     render();
     scheduleRealPoll(backoff);
@@ -2054,12 +2054,12 @@ $('transferBtn').addEventListener('click', async () => {
     boardIndex = transferIndex;
     stopRealPolling();
     boardRealTrain(candidate.train, candidate.plan, elapsed);
-    setMsg('controlMsg', '已轉乘下一班真車，已累積專注時間保留。完成得 2 車票，不能暫停。', 'ok');
+    setMsg('controlMsg', '已轉乘下一班實際列車，已累積專注時間保留。完成可獲得 2 張車票，無法暫停。', 'ok');
   } catch (err) {
     setMsg('realMsg', '尋找轉乘班次失敗（' + String(err && err.message || err) + '），請再試。', 'error');
   } finally {
     $('transferBtn').disabled = false;
-    $('transferBtn').textContent = '轉乘下一班真車';
+    $('transferBtn').textContent = '轉乘下一班實際列車';
   }
 });
 
@@ -2086,7 +2086,7 @@ $('toClassicBtn').addEventListener('click', () => {
   startTicking();
   audio.setRunning(currentVelocity);
   setMsg('controlMsg', '已轉經典計時，剩餘 ' + L.formatClock(remaining) +
-    '。完成此程得 1 車票，可臨時停車。', 'ok');
+    '。完成本趟行程可獲得 1 張車票，可臨時停車。', 'ok');
 });
 
 // ---------- history / stats ----------
@@ -2107,12 +2107,12 @@ function renderStats() {
   const list = $('history');
   list.innerHTML = '';
   if (!sessions.length) {
-    list.innerHTML = '<li class="h-empty">尚未有完成紀錄。完成第一程後，車票會出現在這裡。</li>';
+    list.innerHTML = '<li class="h-empty">尚無完成紀錄。完成第一趟後，車票將顯示於此處。</li>';
     return;
   }
   sessions.slice(-5).reverse().forEach(ses => {
     const li = document.createElement('li');
-    const when = new Intl.DateTimeFormat('zh-Hant-HK', {
+    const when = new Intl.DateTimeFormat('zh-TW', {
       timeZone: 'Asia/Hong_Kong', month: 'numeric', day: 'numeric',
       hour: '2-digit', minute: '2-digit', hour12: false
     }).format(new Date(ses.finishedAt));
@@ -2180,8 +2180,8 @@ async function refreshRealtime(force) {
     $('rtUpdated').textContent = '最後更新：' + currTime + '（香港時間）';
   } catch (err) {
     $('liveDot').className = 'live-dot err';
-    $('rtBody').innerHTML = '<p class="rt-error">未能載入實時班次（' +
-      String(err && err.message || err) + '）。請檢查網絡後按「重新載入」；專注計時不受影響。</p>';
+    $('rtBody').innerHTML = '<p class="rt-error">無法載入即時班次（' +
+      String(err && err.message || err) + '）。請檢查網路後按下「重新載入」；專注計時不受影響。</p>';
     $('rtUpdated').textContent = '更新失敗，顯示的不是即時資料。';
   } finally {
     rtLoading = false;
@@ -2417,7 +2417,7 @@ setTimeout(() => {
   if (soundSettings.enabled && soundSettings.announcements) {
     const info = audio.voiceInfo();
     if (!info.available || !info.cantonese) {
-      setMsg('soundMsg', '此裝置未有可用粵語報站語音，報站會以文字顯示。', 'error');
+      setMsg('soundMsg', '此裝置尚無可用的粵語報站語音，報站將以文字顯示。', 'error');
     }
   }
 }, 1200);
