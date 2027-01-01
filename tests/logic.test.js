@@ -615,9 +615,9 @@ check('HSR/Hyperloop linear acceleration to 350/1000 km/h', () => {
   const d2 = L.easeSegmentHsr(0.12).speedKmh - L.easeSegmentHsr(0.09).speedKmh;
   assert.ok(near(d1, d2));
   // Hyperloop: 0 -> 500 -> 1000 cruise -> 500 -> 0
-  assert.ok(near(L.easeSegmentHyperloop(0.15).speedKmh, 500));
+  assert.ok(near(L.easeSegmentHyperloop(0.06).speedKmh, 500));
   assert.ok(near(L.easeSegmentHyperloop(0.5).speedKmh, 1000));
-  assert.ok(near(L.easeSegmentHyperloop(0.85).speedKmh, 500));
+  assert.ok(near(L.easeSegmentHyperloop(0.91).speedKmh, 500));
   assert.ok(near(L.easeSegmentHyperloop(1).speedKmh, 0));
   // position integral reaches exactly 1, monotonic
   let prev = -1;

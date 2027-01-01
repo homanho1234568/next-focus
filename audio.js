@@ -406,12 +406,12 @@ export function createAudio(options) {
       tone(587.33, ctx.currentTime, 0.22, 'sine', 0.07);
     },
 
-    // ----- modular announcement fragments -----
-    // Sequence of { id, text, lang }: plays audio/fragments/<id>.mp3
-    // when the manifest marks it ready (generated clips dropped in),
-    // otherwise falls back to speechSynthesis for that fragment.
-    // Small natural gap between fragments. Clips generated with the
-    // Fish Audio MTR VOICE V3 voice model via the Fish Audio API.
+    // ----- announcements: TTS only (v57) -----
+    // Pre-generated Fish fragments are temporarily removed: every
+    // announcement is spoken by speechSynthesis, Cantonese ->
+    // Putonghua -> English, MTR wording/order from app.js. Voices
+    // are matched strictly by language; a missing voice is skipped
+    // and reported, never substituted with a wrong-language voice.
     announceFragments(items, announceOpts) {
       api.lastSequence = items.map(i =>
         (i.id || 'synth') + ':' + i.lang + ':' + i.text);
@@ -421,6 +421,23 @@ export function createAudio(options) {
       if (!opts.enabled || !opts.announcements) {
         return { spoken: false, reason: 'off' };
       }
+      const synth = window.speechSynthesis;
+      if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+        return { spoken: false, reason: 'unavailable' };
+      }
+      const info = api.voiceInfo();
+      const voiceFor = lang => lang === 'en' ? info.english
+        : lang === 'pu' ? info.putonghua : info.cantonese;
+      const missing = [...new Set(items.map(i => i.lang))]
+        .filter(lang => !voiceFor(lang));
+      // Group consecutive same-language fragments into one natural
+      // utterance per language (MTR phrasing, no fragment pauses).
+      const groups = [];
+      items.forEach(i => {
+        const last = groups[groups.length - 1];
+        if (last && last.lang === i.lang) last.text += i.text;
+        else groups.push({ lang: i.lang, text: i.text });
+      });
       const play = async () => {
         if (announceOpts && announceOpts.chime && ensureContext()) {
           const t = ctx.currentTime + 0.02;
@@ -428,82 +445,36 @@ export function createAudio(options) {
           tone(659.25, t + 0.24, 0.65, 'triangle', 0.07);
           await new Promise(r => setTimeout(r, 720));
         }
-        let manifest = api._fragmentManifest;
-        if (!manifest) {
-          try {
-            const res = await fetch('data/fragments.json');
-            manifest = res.ok ? await res.json() : { fragments: [] };
-          } catch { manifest = { fragments: [] }; }
-          api._fragmentManifest = manifest;
-        }
-        const ready = new Map((manifest.fragments || [])
-          .filter(f => f.status === 'ready').map(f => [f.id, f.file]));
-        const gap = manifest.gapMs != null ? manifest.gapMs : 120;
-        for (const item of items) {
+        for (const g of groups) {
           if (!opts.enabled || !opts.announcements) break;
-          const file = ready.get(item.id);
-          let played = false;
-          if (file) {
-            played = await new Promise(resolve => {
-              const el = new Audio(file);
-              el.volume = Math.min(1, 0.35 + opts.volume * 0.65);
-              const done = ok => resolve(ok);
-              el.onended = () => done(true);
-              el.onerror = () => done(false);
-              el.play().catch(() => done(false));
-              setTimeout(() => done(false), 8000);
-            });
-          }
-          if (!played) {
-            await new Promise(resolve => {
-              const synth = window.speechSynthesis;
-              if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
-                resolve(); return;
-              }
-              const info = api.voiceInfo();
-              const voice = item.lang === 'en' ? info.english : info.cantonese;
-              if (!voice && item.lang !== 'en') { resolve(); return; }
-              const u = new SpeechSynthesisUtterance(item.text);
-              u.lang = item.lang === 'en' ? 'en-GB' : 'zh-HK';
-              if (voice) { try { u.voice = voice; } catch { /* default */ } }
-              u.rate = 0.92;
-              u.volume = Math.min(1, 0.35 + opts.volume * 0.65);
-              u.onend = resolve; u.onerror = resolve;
-              try { synth.speak(u); } catch { resolve(); }
-              setTimeout(resolve, 6000);
-            });
-          }
-          await new Promise(r => setTimeout(r, gap));
+          const voice = voiceFor(g.lang);
+          if (!voice) continue;
+          await new Promise(resolve => {
+            const u = new SpeechSynthesisUtterance(g.text);
+            u.lang = g.lang === 'en' ? 'en-GB'
+              : g.lang === 'pu' ? 'zh-CN' : 'zh-HK';
+            try { u.voice = voice; } catch { /* keep matched voice */ }
+            u.rate = 0.92;
+            u.volume = Math.min(1, 0.35 + opts.volume * 0.65);
+            u.onend = resolve; u.onerror = resolve;
+            try { synth.speak(u); } catch { resolve(); }
+            setTimeout(resolve, 20000);
+          });
+          await new Promise(r => setTimeout(r, 250));
         }
       };
       play();
-      return { spoken: true, reason: 'fragments' };
+      return { spoken: missing.length < groups.length,
+        reason: missing.length ? 'no-voice:' + missing.join(',') : 'tts',
+        missing };
     },
-
-    // Pre-fetch announcement clips during platform waiting so the
-    // boarding moment does no network/decode work (cache warm-up).
-    async warmFragments(ids) {
-      try {
-        let manifest = api._fragmentManifest;
-        if (!manifest) {
-          const res = await fetch('data/fragments.json');
-          manifest = res.ok ? await res.json() : { fragments: [] };
-          api._fragmentManifest = manifest;
-        }
-        const ready = new Map((manifest.fragments || [])
-          .filter(f => f.status === 'ready').map(f => [f.id, f.file]));
-        await Promise.all((ids || []).map(id => {
-          const file = ready.get(id);
-          return file ? fetch(file).then(r => r.arrayBuffer())
-            .catch(() => null) : null;
-        }));
-      } catch { /* warm-up is best-effort only */ }
-    },
+    async warmFragments() { /* TTS only: nothing to pre-fetch. */ },
 
     // ----- announcements (speechSynthesis, original script) -----
     voiceInfo() {
       const synth = window.speechSynthesis;
-      if (!synth) return { available: false, cantonese: null, english: null };
+      if (!synth) return { available: false, cantonese: null,
+        putonghua: null, english: null };
       const voices = synth.getVoices() || [];
       const pick = prefs => {
         for (const pref of prefs) {
@@ -514,7 +485,8 @@ export function createAudio(options) {
       };
       return {
         available: true,
-        cantonese: pick(['zh-hk', 'yue', 'zh-tw', 'zh-cn', 'zh']),
+        cantonese: pick(['zh-hk', 'yue']),
+        putonghua: pick(['zh-cn', 'cmn', 'zh-tw']),
         english: pick(['en-gb', 'en-us', 'en'])
       };
     },
@@ -548,10 +520,12 @@ export function createAudio(options) {
       const info = api.voiceInfo();
       let spoken = false;
       lines.forEach(line => {
-        const voice = line.lang === 'en' ? info.english : info.cantonese;
-        if (!voice && line.lang !== 'en') return;
+        const voice = line.lang === 'en' ? info.english
+          : line.lang === 'pu' ? info.putonghua : info.cantonese;
+        if (!voice) return;
         const u = new SpeechSynthesisUtterance(line.text);
-        u.lang = line.lang === 'en' ? 'en-GB' : 'zh-HK';
+        u.lang = line.lang === 'en' ? 'en-GB'
+          : line.lang === 'pu' ? 'zh-CN' : 'zh-HK';
         if (voice) { try { u.voice = voice; } catch { /* keep default voice */ } }
         u.rate = 0.92;
         u.pitch = 1;

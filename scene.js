@@ -551,11 +551,11 @@ export function createScene(canvas) {
   function layoutTrees() {
     treeData.forEach((t, i) => {
       dummy.rotation.set(0, 0, 0);
-      dummy.position.set(t.x, 0.15, t.z);
+      dummy.position.set(t.x, -0.65 + 0.55 * t.scale, t.z);
       dummy.scale.set(t.scale, t.scale, t.scale);
       dummy.updateMatrix();
       treeTrunks.setMatrixAt(i, dummy.matrix);
-      dummy.position.y = 1.5 * t.scale;
+      dummy.position.y = -0.1 + 1.15 * t.scale;
       dummy.updateMatrix();
       treeCrowns.setMatrixAt(i, dummy.matrix);
     });
@@ -949,6 +949,38 @@ export function createScene(canvas) {
     hyperloopTube.visible = false;
     scene.add(hyperloopTube);
   }
+  // Hyperloop runs entirely in an underground tunnel with
+  // underground stations: repeating charcoal wall panels, cable
+  // lines, light strips and guideway sleepers scroll with
+  // worldOffset so the pod visibly moves (not just the rings).
+  const hyperloopTunnel = new THREE.Group();
+  const hyperloopSegments = [];
+  {
+    for (let i = 0; i < 36; i++) {
+      const parts = [];
+      [5.4, -5.4].forEach(x => {
+        pushBox(parts, 0.35, 7.2, 14.6, x, 3.1, 0,
+          i % 2 ? 0x2b2f33 : 0x30353a);
+        pushBox(parts, 0.1, 0.09, 14.6, x * 0.965, 3.9, 0, 0x59636b);
+        pushBox(parts, 0.1, 0.09, 14.6, x * 0.965, 2.4, 0, 0x454c53);
+      });
+      pushBox(parts, 11.2, 0.35, 14.6, 0, 6.85, 0, 0x23272b);
+      pushBox(parts, 2.2, 0.1, 1.8, 0, 6.62, 0, 0xffe9bb);
+      pushBox(parts, 5.2, 0.3, 14.6, 0, -0.42, 0, 0x2e343a);
+      for (let k = -3; k <= 3; k++) {
+        pushBox(parts, 3.1, 0.16, 0.55, 0, -0.18, k * 2, 0x39434b);
+      }
+      [2.05, -2.05].forEach(x =>
+        pushBox(parts, 0.22, 0.14, 14.6, x, 0.02, 0, 0x8d979e));
+      const seg = mergedMesh(parts, vcMat);
+      seg.position.z = -262.5 + i * 15;
+      seg.userData.baseZ = seg.position.z;
+      hyperloopTunnel.add(seg);
+      hyperloopSegments.push(seg);
+    }
+    hyperloopTunnel.visible = false;
+    scene.add(hyperloopTunnel);
+  }
   function isHyperloop() { return trainModelKey === 'hyperloop'; }
 
   // ----- adapted MTR mod train models (Minecraft Transit Railway, MIT) --
@@ -1028,40 +1060,88 @@ export function createScene(canvas) {
       group.add(m);
       return m;
     })();
-    // CR450BF carriage refinement overlay (original geometry):
-    // coved ceiling, light coves, luggage racks, window sill/header
-    // and aisle carpet. The decimated source interior read as
-    // stretched ceiling faces over crude seats; these manufactured
-    // edges give the eye real section breaks without touching the
-    // model doors, LED strip or seat geometry.
+    // CR450BF carriage (original manufactured geometry).
+    // Root cause of the v56 screenshot: the decimated model
+    // interior bucket merges seats, walls and ceiling into one
+    // UV-smeared mesh (grid clustering stretched seat faces into
+    // stripes), and its window-band cut plus the hidden exterior
+    // shell left a black void with stray fin/lettering faces.
+    // The source pack is not in the repo, so that bucket cannot
+    // be repaired in place; it is no longer drawn for HSR.
+    // This cabin layer replaces it: real wall/window section,
+    // ceiling, floor and 2+2 seats with manufactured edges,
+    // while the CR450BF exterior and plug doors stay model-original.
     cm.refine = (() => {
-      const parts = [], lights = [];
-      pushBox(parts, 1.5, 0.07, 25.4, 0, 3.27, 0, 0xe9e6df);
+      const parts = [], lights = [], glass = [];
+      const WALL = 0xe8e2d6, WALL_LO = 0xb9b2a4, TRIM = 0x8f8a80;
+      const FABRIC = 0x4a5d74, FABRIC_D = 0x35465a, SHELL = 0x9aa7b4;
+      // Floor + aisle carpet (model floor level y ~1.0).
+      pushBox(parts, 2.72, 0.06, 24.4, 0, 0.99, 0, 0x3d444c);
+      pushBox(parts, 0.62, 0.025, 24.4, 0, 1.03, 0, 0x54483e);
+      // Ceiling: centre panel, coves, light strips.
+      pushBox(parts, 1.5, 0.07, 24.4, 0, 3.27, 0, 0xe9e6df);
       [1, -1].forEach(side => {
-        pushBox(parts, 0.95, 0.06, 25.4, side * 1.04, 3.13, 0,
+        pushBox(parts, 0.95, 0.06, 24.4, side * 1.04, 3.14, 0,
           0xddd8cf, 0, 0, side * -0.3);
-        pushBox(parts, 0.1, 0.05, 25.4, side * 0.8, 3.22, 0, 0x8f8a80);
-        pushBox(lights, 0.2, 0.035, 25.0, side * 0.56, 3.22, 0, 0xfff3d8);
-        // luggage rack shelf + retaining lip + brackets
-        pushBox(parts, 0.64, 0.05, 24.6, side * 1.04, 2.76, 0, 0xcac4b8);
-        pushBox(parts, 0.05, 0.14, 24.6, side * 0.74, 2.83, 0, 0xa9a294);
-        for (let z = -11.4; z <= 11.5; z += 2.85) {
-          pushBox(parts, 0.55, 0.05, 0.07, side * 1.12, 2.62, z,
-            0x9b9587, 0, 0, side * 0.5);
+        pushBox(lights, 0.2, 0.035, 24.0, side * 0.56, 3.22, 0, 0xfff3d8);
+        // Luggage rack shelf + retaining lip, clear of seat backs
+        // (top y 2.08) and of the seated eye (y 2.28).
+        pushBox(parts, 0.6, 0.05, 23.6, side * 1.06, 2.82, 0, 0xcac4b8);
+        pushBox(parts, 0.05, 0.13, 23.6, side * 0.78, 2.88, 0, 0xa9a294);
+        // Side wall section: lower panel, header, window pillars.
+        // Window band y 1.62..2.62 is a real opening with glass,
+        // so the outside reads through a framed window, never void.
+        pushBox(parts, 0.08, 0.62, 24.4, side * 1.36, 1.31, 0, WALL_LO);
+        pushBox(parts, 0.09, 0.07, 24.4, side * 1.35, 1.64, 0, TRIM);
+        pushBox(parts, 0.08, 0.62, 24.4, side * 1.36, 2.93, 0, WALL);
+        pushBox(parts, 0.09, 0.07, 24.4, side * 1.35, 2.6, 0, TRIM);
+        for (let z = -11.2; z <= 11.3; z += 1.6) {
+          pushBox(parts, 0.09, 1.0, 0.3, side * 1.36, 2.12, z, WALL);
         }
-        // window sill and header trims frame the real openings
-        pushBox(parts, 0.09, 0.08, 25.4, side * 1.35, 1.5, 0, 0xd8d2c6);
-        pushBox(parts, 0.09, 0.1, 25.4, side * 1.35, 2.92, 0, 0xd8d2c6);
+        pushBox(glass, 0.02, 0.96, 24.4, side * 1.38, 2.12, 0, 0x9fc4d8);
       });
-      pushBox(parts, 0.66, 0.025, 25.4, 0, 1.015, 0, 0x4c443f);
+      // End bulkheads with gangway opening; LED strip mounts here.
+      [12.05, -12.05].forEach(z => {
+        [1, -1].forEach(side =>
+          pushBox(parts, 0.85, 2.3, 0.09, side * 0.98, 2.14, z, WALL));
+        pushBox(parts, 2.8, 0.42, 0.09, 0, 3.08, z, WALL);
+        pushBox(parts, 0.08, 2.05, 0.1, 0.58, 2.04, z, TRIM);
+        pushBox(parts, 0.08, 2.05, 0.1, -0.58, 2.04, z, TRIM);
+      });
+      // 2+2 seats facing -z. Row pitch 1.6; the seated camera
+      // sits in the gap behind a row (see camera seatZ), above
+      // the 2.08 back top, so no seat geometry contains the eye.
+      for (let row = -6.4; row <= 11.21; row += 1.6) {
+        [-1.02, -0.56, 0.56, 1.02].forEach(x => {
+          pushBox(parts, 0.44, 0.13, 0.52, x, 1.42, row, FABRIC);
+          pushBox(parts, 0.44, 0.72, 0.13, x, 1.78, row + 0.3,
+            FABRIC, 0, 0.1);
+          pushBox(parts, 0.46, 0.78, 0.05, x, 1.76, row + 0.39,
+            SHELL, 0, 0.1);
+          pushBox(parts, 0.3, 0.16, 0.1, x, 2.06, row + 0.36,
+            FABRIC_D, 0, 0.1);
+          pushBox(parts, 0.34, 0.3, 0.04, x, 1.72, row + 0.43,
+            0xcac4b8, 0, 0.1); // tray table on the shell back
+          pushBox(parts, 0.1, 0.42, 0.34, x, 1.2, row + 0.05, 0x6b6f74);
+        });
+        [-0.79, 0.79].forEach(x =>
+          pushBox(parts, 0.07, 0.06, 0.44, x, 1.66, row + 0.02, TRIM));
+      }
       const g = new THREE.Group();
-      const body = mergedMesh(parts, flatMat({ vertexColors: true,
-        side: THREE.DoubleSide, emissive: 0x2e2a24,
-        emissiveIntensity: 0.42 }));
-      const strip = mergedMesh(lights, flatMat({ vertexColors: true,
-        emissive: 0xffe9bb, emissiveIntensity: 0.95 }));
+      // Full-bright vertex colours: cabin lighting is baked, so a
+      // tunnel cannot black out the carriage (v57 screenshot fix).
+      const body = mergedMesh(parts, new THREE.MeshBasicMaterial({
+        vertexColors: true, side: THREE.DoubleSide }));
+      const strip = mergedMesh(lights, new THREE.MeshBasicMaterial({
+        vertexColors: true }));
+      const glazing = mergedMesh(glass, flatMat({ vertexColors: true,
+        transparent: true, opacity: 0.16, depthWrite: false,
+        side: THREE.DoubleSide, emissive: 0x39505c,
+        emissiveIntensity: 0.35 }));
+      glazing.renderOrder = 4;
       body.frustumCulled = strip.frustumCulled = false;
-      g.add(body); g.add(strip); g.visible = false;
+      glazing.frustumCulled = false;
+      g.add(body); g.add(strip); g.add(glazing); g.visible = false;
       group.add(g);
       return g;
     })();
@@ -1082,6 +1162,7 @@ export function createScene(canvas) {
   // train cannot move until 2.0 s after fully closed, and chainage
   // is frozen for the whole hold so it cannot jump/snap forward.
   let doorClosedAtMs = 0, departHoldUntilMs = 0; // wall clock
+  let prevJourneyMode = ''; let resumeRamp = 1;
   let heldChainageM = null, prevDoorAmount = 1;
   let trainBaseY = 0, trainBobY = 0;
   // Authored MTR-mod door panels already sit in the CLOSED position:
@@ -1508,7 +1589,10 @@ export function createScene(canvas) {
         cm.front.geometry = buildFrontDetails(car,
           data.carLength / 2 - 0.62, FRONT_STRIPE[key] || 0xc8102e);
         cm.front.material = vcBrightMat;
-        cm.front.visible = true;
+        cm.front.visible = false;
+        cm.glass.visible = false;
+        if (cm.refine) cm.refine.visible = false;
+        if (cm.floor) cm.floor.visible = false;
       });
       oppFallback.visible = false;
       trainModelInfo = { loaded: true, key, label: data.label,
@@ -1863,15 +1947,18 @@ export function createScene(canvas) {
               if (hh > 0.45) {
                 const lat = baseLat + side * hh * 7;
                 const th = 1.6 + hh * 1.8;
-                boxAt(detail, a, lat, th / 2 - 0.3, 0.22, th, 0.22,
-                  0x4a3a2a);
+                const groundY = -0.55 + a.elevY;
+                const trunkTop = th + 0.55;
+                boxAt(detail, a, lat, (groundY - 0.25 + trunkTop) / 2,
+                  0.22, trunkTop - groundY + 0.25, 0.22, 0x4a3a2a);
                 const greens = [0x2e5d33, 0x386b3a, 0x27502e, 0x41763f];
                 boxAt(detail, a, lat, th + 0.55, 1.2, 1.1, 1.2,
                   greens[segIdx % 4]);
                 boxAt(detail, a, lat, th + 1.2, 0.8, 0.7, 0.8,
                   greens[(segIdx + 1) % 4]);
               } else if (hh > 0.2) {
-                boxAt(detail, a, baseLat + side * 1.2, 0.28, 1.1, 0.65,
+                boxAt(detail, a, baseLat + side * 1.2,
+                  -0.55 + a.elevY + 0.28, 1.1, 0.65,
                   1.1, 0x33592f);
               }
             });
@@ -2406,6 +2493,38 @@ export function createScene(canvas) {
         }
       }
     });
+    // Official HyD footbridge polygons (CSDI/DATA.GOV.HK) near the
+    // line, rendered in the bridge layer (visible +-480 m, all
+    // tiers). Deck underside stays above the train envelope and
+    // pillars only land outside the corridor. Road bridges /
+    // viaducts / tunnels come from OSM bridge/tunnel tags above,
+    // explicitly not official data.
+    (osmData.structures || []).forEach(st => {
+      const [eastM, northM, lenM, widM, ang, chainage] = st;
+      if (typeAt(Math.max(0, Math.min(alignment.lengthM, chainage))) === 'tunnel') return;
+      const [x, z] = toWorld(eastM, northM);
+      const deckY = 7.4;
+      const parts = bridgeFor(chunkOf(chainage));
+      const rotY = -ang;
+      pushBox(parts, lenM * WORLD_SCALE, 0.32, widM * WORLD_SCALE,
+        x, deckY, z, 0x9aa4ab, rotY);
+      [-1, 1].forEach(side => {
+        const ox = Math.sin(rotY) * side * widM * WORLD_SCALE / 2;
+        const oz = Math.cos(rotY) * side * widM * WORLD_SCALE / 2;
+        pushBox(parts, lenM * WORLD_SCALE, 0.85, 0.08,
+          x + ox, deckY + 0.55, z + oz, 0x9fc4d4, rotY);
+        pushBox(parts, lenM * WORLD_SCALE, 0.09, 0.14,
+          x + ox, deckY + 1.0, z + oz, 0xd7dde2, rotY);
+      });
+      [-0.42, 0.42].forEach(f => {
+        const px = x + Math.cos(rotY) * lenM * WORLD_SCALE * f;
+        const pz = z - Math.sin(rotY) * lenM * WORLD_SCALE * f;
+        if (distToCorridor(px, pz) > 7) {
+          pushBox(parts, 0.8, deckY, 0.8, px, deckY / 2 - 0.3, pz,
+            0x8d979e, rotY);
+        }
+      });
+    });
     // Water polygons in real coordinates, chunked by centroid chainage.
     (osmData.water || []).forEach(poly => {
       if (!poly.pts || poly.pts.length < 3) return;
@@ -2574,8 +2693,9 @@ export function createScene(canvas) {
           pushBox(parts, 0.7, 0.12, 4.4, bp[0], 1.15, bp[2], 0x2e6f8e, rotY);
         }
       }
-      // Platform furniture + station building / footbridge.
-      for (let s = stationChainage - 48; s <= stationChainage + 48; s += 24) {
+      // v57 platform simplification: only platform, yellow line and
+      // half-height gates. No furniture/building/stairs/gates/exits.
+      for (let s = stationChainage + 9999; s <= stationChainage + 48; s += 24) {
         const sm = sampleWorldExt(s);
         const rotY = Math.atan2(-sm.hx, -sm.hz);
         const seatLat = under ? 9.8 : 12.6;
@@ -2611,7 +2731,7 @@ export function createScene(canvas) {
         pushBox(parts, 0.55, 0.12, 0.24, lampP[0], 4.05, lampP[2],
           0xfff2cc, rotY);
       }
-      if (!under) {
+      if (false) {
         // Station building behind the platform + footbridge over
         // both tracks at the station centre + lift shaft.
         const sm0 = sampleWorldExt(stationChainage);
@@ -2673,9 +2793,7 @@ export function createScene(canvas) {
         const lift = lateralPoint(sm0, 13.8, 0);
         pushBox(parts, 1.9, 6.4, 1.9, lift[0], 3.2, lift[2], 0x9fc4d4, rotY0);
       }
-      // Ticket gates, ticket machine, escalator panel, clock and
-      // pictogram signs (MTR mod textures) near the station centre.
-      {
+      if (false) {
         const smC = sampleWorldExt(stationChainage + 40);
         const rotYC = Math.atan2(-smC.hx, -smC.hz);
         const gateLat = under ? 10.2 : 13.8;
@@ -2794,6 +2912,7 @@ export function createScene(canvas) {
         // Concourse bridge deck over both tracks at centre + parapets,
         // ceiling beams, gate line and ticket machines on the deck.
         const sm0 = sampleWorldExt(stationChainage + deckOffM);
+        if (false) {
         const rot0 = Math.atan2(-sm0.hx, -sm0.hz);
         // Deck spans platform edge to platform edge only:
         // lat slabFar2 .. OPP-slabFar2 (metres) x WORLD_SCALE.
@@ -2812,7 +2931,9 @@ export function createScene(canvas) {
             gp[0] + sm0.hx * g * 1.1, (under ? 6.4 : 7.4) + 0.68,
             gp[2] + sm0.hz * g * 1.1, 0xb9c2c9, rot0);
         }
-        // Stair + escalator towers at both ends, both platforms:
+        }
+        if (false) stairOffsM.forEach(() => {});
+        if (false) { // Stair + escalator towers removed v57
         // stepped flights rising to concourse level with side walls.
         stairOffsM.forEach(off => {
           [8.8, layout === 'island' ? OPP_LATERAL_M / 2
@@ -2840,6 +2961,7 @@ export function createScene(canvas) {
               STATION_CELLS.signExit);
           });
         });
+        }
         // Platform end walls (Homan: must NOT protrude into the
         // track). Each wall spans ONLY its platform width:
         // own lat 3.2..slabFar2, opposite mirrored, island
@@ -2900,9 +3022,6 @@ export function createScene(canvas) {
       hangAt(-6, 8.4, 3.75, 5.2, 0.98, platformSignMat);
       hangAt(14, 8.4, 3.75, 4.6, 0.8,
         new THREE.MeshBasicMaterial({ map: pidsTex, side: THREE.DoubleSide }));
-      hangAt(34, 8.4, 3.9, 3.4, 0.85, exitSignMat);
-      hangAt(-34, under ? 11.3 : 13.6, 2.5, 4.4, 2.2, adMat);
-      hangAt(44, under ? 11.3 : 13.6, 2.5, 4.4, 2.2, adMat);
       const stationTexMesh = texMesh(texParts);
       stationTexMesh.visible = false;
       osmGroup.add(stationTexMesh);
@@ -2930,10 +3049,9 @@ export function createScene(canvas) {
       // Detail/glow layers only near the train (perf): off on low
       // tier, lit windows/signals at night.
       const nearWindow =
-        c.centreM + c.halfM > chainageM - 160 &&
-        c.centreM - c.halfM < chainageM + 360;
-      if (c.detailMesh) c.detailMesh.visible =
-        nearWindow && qualityTier !== 'low';
+        c.centreM + c.halfM > chainageM - 480 &&
+        c.centreM - c.halfM < chainageM + 480;
+      if (c.detailMesh) c.detailMesh.visible = nearWindow;
       if (c.glowMesh) c.glowMesh.visible = nearWindow && skyState.night;
       // Bridges: fog far (~400 m) + margin, BOTH directions, every
       // tier incl. low — a bridge inside visible range is always
@@ -2994,6 +3112,7 @@ export function createScene(canvas) {
     sleepers.visible = !alignmentActive && !hyp;
     poleMesh.visible = !alignmentActive && !hyp;
     hyperloopTube.visible = hyp || journey.env === 'hyperloop';
+    hyperloopTunnel.visible = hyperloopTube.visible;
     if (hyp) {
       sea.visible = false; bridge.visible = false;
       containers.visible = false; buildingMesh.visible = false;
@@ -3726,13 +3845,14 @@ export function createScene(canvas) {
       camera.updateProjectionMatrix();
     }
     carMeshes.forEach(cm => {
-      cm.exterior.visible = loaded && (!inside || (doorsOpen && trainModelKey !== 'hsr'));
+      cm.exterior.visible = loaded && !inside;
       if (cm.interior) {
         // Model interior drawn whenever it can be seen. On the
         // platform with doors still closed it sits behind the
         // opaque painted-window shell, so skip it until the doors
         // open (boarding) to cut overdraw during the walk-in.
         cm.interior.visible = loaded && diag.interior &&
+          trainModelKey !== 'hsr' &&
           (view !== 'platform' || doorsOpen);
       }
       // Translucent glass batch only from outside; from inside the
@@ -3747,14 +3867,10 @@ export function createScene(canvas) {
       if (cm.hasDoorSplit) {
         // Interior batch inside, exterior batch outside; the other
         // joins only while doors are open (seen through doorway).
-        cm.doorPos.visible = cm.doorNeg.visible =
-          loaded && (inside || doorsOpen);
-        cm.doorPosExt.visible = cm.doorNegExt.visible =
-          loaded && (!inside || doorsOpen);
-        cm.doorPosL.visible = cm.doorNegL.visible =
-          loaded && (inside || doorsOpen);
-        cm.doorPosExtL.visible = cm.doorNegExtL.visible =
-          loaded && (!inside || doorsOpen);
+        cm.doorPos.visible = cm.doorNeg.visible = loaded && inside;
+        cm.doorPosExt.visible = cm.doorNegExt.visible = loaded && !inside;
+        cm.doorPosL.visible = cm.doorNegL.visible = loaded && inside;
+        cm.doorPosExtL.visible = cm.doorNegExtL.visible = loaded && !inside;
       } else {
         cm.doorPos.visible = cm.doorNeg.visible = loaded;
         cm.doorPosL.visible = cm.doorNegL.visible = loaded;
@@ -3775,7 +3891,7 @@ export function createScene(canvas) {
       m.visible = diag.lcd && trainModelKey !== 'hsr' && lcdInside;
     });
     timerMeshes.forEach(m => {
-      m.visible = diag.lcd && lcdInside;
+      m.visible = diag.lcd && trainModelKey !== 'hsr' && lcdInside;
     });
     hsrLedMeshes.forEach(m => {
       m.visible = trainModelKey === 'hsr' && lcdInside;
@@ -3793,7 +3909,7 @@ export function createScene(canvas) {
     shellState = '';
     updateShellVisibility();
     lcdMeshes.forEach(m => { m.visible = diag.lcd && trainModelKey !== 'hsr' && view === 'interior'; });
-    timerMeshes.forEach(m => { m.visible = diag.lcd && view === 'interior'; });
+    timerMeshes.forEach(m => { m.visible = diag.lcd && trainModelKey !== 'hsr' && view === 'interior'; });
     hsrLedMeshes.forEach(m => { m.visible = trainModelKey === 'hsr' && view === 'interior'; });
     // Wheels poke through the carriage floor (radius 0.42 at y 0.42,
     // floor at 0.68): hide them from the interior camera.
@@ -3803,6 +3919,7 @@ export function createScene(canvas) {
     hyperloopGroup.visible = isHyperloop() &&
       view !== 'interior' && view !== 'cab';
     hyperloopTube.visible = isHyperloop() || journey.env === 'hyperloop';
+    hyperloopTunnel.visible = hyperloopTube.visible;
     const tubeWorld = isHyperloop() || journey.env === 'hyperloop';
     straightTrack.visible = !alignmentActive && !tubeWorld;
     sleepers.visible = !alignmentActive && !tubeWorld;
@@ -3921,6 +4038,11 @@ export function createScene(canvas) {
     const departHoldActive = performance.now() < departHoldUntilMs;
     const moving = journey.mode === 'running' &&
       journey.phase === 'running' && doorsClosed && !departHoldActive;
+    if (prevJourneyMode === 'paused' && journey.mode === 'running') {
+      resumeRamp = 0;
+    }
+    prevJourneyMode = journey.mode;
+    if (resumeRamp < 1) resumeRamp = Math.min(1, resumeRamp + dt / 4);
     if (moving) {
       const speedLine = journey.maxSpeedKmh > 0;
       const cap = journey.maxSpeedKmh >= 1000 ? 42
@@ -3929,17 +4051,23 @@ export function createScene(canvas) {
         journey.speedUnits > 0
           ? journey.speedUnits
           : MAX_SPEED * Math.max(0, Math.min(1, journey.velocityRatio || 0))));
-      if (speedLine) {
-        // Profile already integrates constant acceleration to
-        // 350/1000 km/h: follow it exactly, no second smoothing
-        // ramp distorting the linear speed curve.
+      if (speedLine && resumeRamp >= 1) {
         speed = targetSpeed;
+      } else if (speedLine) {
+        // Resume after temporary stop: linear acceleration back.
+        const want = targetSpeed * resumeRamp;
+        const maxDelta = (cap / 4) * dt;
+        speed += Math.max(-maxDelta, Math.min(maxDelta, want - speed));
       } else {
         const maxDelta = (targetSpeed > speed ? 5 : 8) * dt;
         speed += Math.max(-maxDelta,
           Math.min(maxDelta, targetSpeed - speed));
       }
       if (targetSpeed === 0 && speed < 0.04) speed = 0;
+    } else if (journey.mode === 'paused' && speed > 0) {
+      // Temporary stop: linear deceleration to a stand, never a
+      // sudden brake. Chainage keeps integrating below.
+      speed = Math.max(0, speed - (12 / 4) * dt);
     } else {
       speed = 0;
     }
@@ -3969,6 +4097,9 @@ export function createScene(canvas) {
         // Doors still closing / hold active while logic already
         // says running: freeze chainage instead of snapping to the
         // advancing target (train must not move with doors open).
+      } else if (journey.mode === 'paused' && speed > 0) {
+        chainageM = Math.min(alignment.lengthM,
+          chainageM + speed * (alignment.lengthM / 9000) * dt);
       } else if (moving) {
         const metresPerUnit = alignment.lengthM / 9000;
         chainageM += speed * metresPerUnit * dt;
@@ -4079,6 +4210,9 @@ export function createScene(canvas) {
       hillMesh.visible = false;
       hyperloopRings.forEach(ring => {
         ring.position.z = ((ring.userData.baseZ + worldOffset + 264) % 528 + 528) % 528 - 264;
+      });
+      hyperloopSegments.forEach(seg => {
+        seg.position.z = ((seg.userData.baseZ + worldOffset + 270) % 540 + 540) % 540 - 270;
       });
       hyperloopDoors.forEach(door => {
         door.position.z = door.userData.baseZ +
@@ -4357,15 +4491,27 @@ export function createScene(canvas) {
     // chainage (underground where the line is underground).
     {
       let target = 0;
-      if (alignmentActive && currentSample) {
+      if (isHyperloop() || journey.env === 'hyperloop') target = 1;
+      else if (alignmentActive && currentSample) {
         target = currentSample.type === 'tunnel' ? 1 : 0;
+        // Look ahead: pre-brighten before the exit portal so the
+        // outside is already visible through it, and pre-darken
+        // gently before entry. No black hold after leaving.
+        const ahead = alignment.sample(Math.max(0, Math.min(
+          alignment.lengthM, chainageM + 110))).type;
+        if (target === 1 && ahead !== 'tunnel') target = 0.22;
+        if (target === 0 && ahead === 'tunnel') target = 0.45;
       } else if (journey.env === 'urban' && moving) {
         const cycle = worldOffset % 920;
         if (cycle > 540 && cycle < 780) {
           target = Math.min(1, (cycle - 540) / 45, (780 - cycle) / 45);
         }
       }
-      tunnelFactor += (Math.max(0, target) - tunnelFactor) * Math.min(1, dt * 2.4);
+      const rate = target < tunnelFactor ? 7.5 : 2.6;
+      tunnelFactor += (Math.max(0, target) - tunnelFactor) *
+        Math.min(1, dt * rate);
+      renderer.toneMappingExposure = 1.14 +
+        (target < 0.5 ? tunnelFactor * 0.18 : 0);
       bgColor.copy(skyState.sky).lerp(tunnelDark, tunnelFactor * 0.92);
       scene.background = bgColor;
       if (scene.fog) {
@@ -4467,7 +4613,7 @@ export function createScene(canvas) {
       // x=0.35/y=2.58 sat 0.16-0.33 from centre poles and rails,
       // inside the near plane's slicing range as the car moved).
       const seatX = (trainModelKey === 'hsr' && seat.type !== 'door'
-        ? 0.92 : seat.type === 'door' ? 0.45 : 0.55) *
+        ? 0.98 : seat.type === 'door' ? 0.45 : 0.55) *
         (seat.side === 'left' ? -1 : 1);
       // Seat position in car-local coordinates. Doorways sit near
       // local z -10.0/-4.5/1.0/6.5/12.1 (car 0, mirrored on car 1),
@@ -4483,13 +4629,13 @@ export function createScene(canvas) {
         ? (seat.type === 'door'
           ? (seat.car === 'rear' ? -1.0 : 1.0)
           : trainModelKey === 'hsr'
-            ? (seat.car === 'rear' ? -5.2 : 5.2)
+            ? 4.85
             : (seat.car === 'rear' ? -3.8 : 3.8))
         : (seat.car === 'front' ? -3.4 : seat.car === 'rear' ? 3.6 : 0.15);
       const cCos = Math.cos(ct.rotY), cSin = Math.sin(ct.rotY);
       camera.position.set(
         ct.x + (seatX + swayX) * cCos + localZ * cSin,
-        ct.y + (seat.type === 'door' ? 2.5 : trainModelKey === 'hsr' ? 2.2 : 2.42) + bob,
+        ct.y + (seat.type === 'door' ? 2.5 : trainModelKey === 'hsr' ? 2.28 : 2.42) + bob,
         ct.z - (seatX + swayX) * cSin + localZ * cCos);
       const yawWithCar = c.yaw - ct.rotY;
       tmpDir.set(

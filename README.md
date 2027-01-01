@@ -264,3 +264,8 @@ Minecraft Transit Railway clone>` (reads assets only).
   與已驗證電郵，`/api/auth/providers` 回 `google:true`。
 - 帳戶面板顯示 Google 官方按鈕；Authorized JavaScript origins 必須
   包含 `https://nextfocus.homanho.top`。
+
+
+## Structures data (v57)
+
+Footbridge polygons near each line: Highways Department, via CSDI / DATA.GOV.HK (official open data). Road-crossing bridges, rail viaducts and tunnels: OpenStreetMap bridge/tunnel tags (ODbL), explicitly not official data. Announcements are TTS-only from v57; pre-generated Fish fragments are temporarily removed from the deployment.

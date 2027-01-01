@@ -1,7 +1,7 @@
 // Next Focus - app logic: focus sessions (classic + real train), sound,
 // announcements, real-time MTR data, PWA install.
 import { createScene } from './scene.js?v=48';
-const BUILD = 'v56';
+const BUILD = 'v57';
 import { createAudio } from './audio.js?v=48';
 
 const L = window.NextFocusLogic;
@@ -129,24 +129,78 @@ const LINE_NAMES = {
 // Announcement template library: skeleton phrases + variable
 // fragments, sequenced Cantonese -> Putonghua -> English.
 // Spec: docs/announcement-templates.md
-const frag = (lang, key, text) => ({ id: lang + '-' + key, text: text || key, lang });
-function triLangs() {
-  return (route.line === 'HSR' || soundSettings.trilingual)
-    ? ['zh', 'pu', 'en'] : ['zh', 'en'];
-}
+const FRAG_TEXT = {
+  'next-station': ['下一站，', '下一站，', 'Next station, '],
+  'door-right': ['車門將會喺右邊打開。', '车门将会在右边打开。',
+    'Doors will open on the right. '],
+  'door-left': ['車門將會喺左邊打開。', '车门将会在左边打开。',
+    'Doors will open on the left. '],
+  interchange: ['乘客可以轉乘', '乘客可以换乘',
+    'Passengers can change here for '],
+  'interchange-ael': ['前往機場及博覽館嘅乘客，請轉乘機場快綫。',
+    '前往机场及博览馆的乘客，请换乘机场快线。',
+    'Passengers for the Airport and AsiaWorld-Expo, please change ' +
+    'here for the Airport Express. '],
+  'interchange-hsr-walk': ['前往高鐵站嘅乘客，請步行前往香港西九龍站。',
+    '前往高铁站的乘客，请步行前往香港西九龙站。',
+    'Passengers for the High Speed Rail, please walk to Hong Kong ' +
+    'West Kowloon Station. '],
+  'stand-back': ['請勿靠近車門。', '请勿靠近车门。',
+    'Please stand back from the doors.'],
+  arrived: ['已到達。', '已到达。', 'We have arrived. '],
+  'mind-gap': ['請小心月台空隙。', '请小心月台空隙。',
+    'Please mind the gap.'],
+  terminus: ['終點站，', '终点站，', 'This is the terminus, '],
+  'please-exit': ['請所有乘客落車。', '请所有乘客下车。',
+    'All passengers, please alight. '],
+  'please-board': ['請上車。', '请上车。', 'Please board the train.'],
+  'thank-you': ['多謝乘搭。', '感谢乘坐。',
+    'Thank you for travelling with us. '],
+  'platform-arriving': ['列車即將抵達', '列车即将到达',
+    'The train is now arriving at '],
+  'platform-stand-back': ['請企喺黃線後面。', '请站在黄线后面。',
+    'Please stand behind the yellow line.'],
+  'not-in-service': ['呢班列車不載客，請勿上車。',
+    '本班列车不载客，请勿上车。',
+    'This train is not in service. Please do not board.'],
+  'disruption-due-to': ['由於', '由于', 'Due to '],
+  'cause-data': ['未能更新列車預測，', '未能更新列车预测，',
+    'an inability to update train predictions, '],
+  'impact-disrupted': ['列車服務受阻。', '列车服务受阻。',
+    'train services are disrupted. '],
+  'advice-check-screen': ['請留意畫面指示。', '请留意画面指示。',
+    'Please check the screen for options.']
+};
+const frag = (lang, key, text) => {
+  let t = text;
+  if (!t && FRAG_TEXT[key]) {
+    t = FRAG_TEXT[key][lang === 'en' ? 2 : lang === 'pu' ? 1 : 0];
+  }
+  if (!t && key.startsWith('platform-')) {
+    const n = key.slice(9);
+    t = lang === 'en' ? 'Platform ' + n + '. '
+      : n + (lang === 'pu' ? '号月台。' : '號月台。');
+  }
+  return { id: lang + '-' + key, text: t || key, lang };
+};
+function triLangs() { return ['zh', 'pu', 'en']; }
 function announceTemplate(build, display, chime) {
   const items = [];
   triLangs().forEach(lang => items.push(...build(lang)));
   const result = audio.announceFragments(items, { chime: !!chime, display });
-  if (soundSettings.enabled && soundSettings.announcements && !result.spoken) {
-    setMsg('soundMsg', '此裝置尚無可用的報站語音，報站將以文字顯示。', 'error');
+  if (soundSettings.enabled && soundSettings.announcements &&
+      result.missing && result.missing.length) {
+    const names = { zh: '廣東話', pu: '普通話', en: '英文' };
+    setMsg('soundMsg', '此裝置冇' +
+      result.missing.map(l => names[l] || l).join('、') +
+      ' TTS voice，該語言只以文字顯示，其餘語言照常播報。', 'error');
   }
   return result;
 }
 const stationFrag = (lang, station) =>
-  frag(lang, 'station-' + station.code, lang === 'en' ? station.en : station.zh);
+  frag(lang, 'station-' + station.code, lang === 'en' ? station.en + '. ' : station.zh + '。');
 const lineFrag = (lang, code) =>
-  frag(lang, 'line-' + code, LINE_NAMES[code][lang === 'en' ? 1 : 0]);
+  frag(lang, 'line-' + code, LINE_NAMES[code][lang === 'en' ? 1 : 0] + (lang === 'en' ? '. ' : '。'));
 
 function announceNextStation(station) {
   const others = (INTERCHANGE_LINES[station.code] || [])
@@ -220,6 +274,7 @@ let train = (() => {
 let pendingUnlock = null;
 let sessionId = '';
 let creditedSessionId = '';
+let testSpeed = 1; let testSpeedUsed = false;
 let sessionMode = localStorage.getItem(MODE_KEY) === 'real' ? 'real' : 'classic';
 let state = 'idle';
 let boardingSeq = null; // HSR boarding sequence { phase, until } // idle | running | paused | waiting | disrupted | arrived | break | breakDone
@@ -1149,6 +1204,13 @@ function render() {
   $('pauseBtn').hidden = sessionMode === 'real' ||
     !(state === 'running' || state === 'paused');
   $('pauseBtn').textContent = state === 'paused' ? '繼續行駛' : '臨時停車';
+  const tsb = $('testSpeedBtn');
+  if (tsb) {
+    tsb.hidden = sessionMode === 'real' ||
+      !(state === 'running' || state === 'paused');
+    tsb.textContent = '測試倍速 ×' + testSpeed +
+      (testSpeedUsed ? '（測試中，不發車票）' : '');
+  }
   $('noPauseNote').hidden = !(sessionMode === 'real' &&
     (state === 'waiting' || state === 'running' || state === 'disrupted'));
   $('abandonBtn').hidden = !(state === 'running' || state === 'paused' ||
@@ -1259,6 +1321,7 @@ function resetSession(nextState) {
   duration = classicDurationSec();
   remaining = duration;
   sessionFocusMinutes = focusMinutes;
+  testSpeed = 1; testSpeedUsed = false;
   abandonArmed = false;
   approachingFor = -1;
   dwellDoorStation = -1;
@@ -1474,6 +1537,7 @@ function startJourney() {
   currentTask = task;
   sessionId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   sessionFocusMinutes = focusMinutes;
+  testSpeed = 1; testSpeedUsed = false;
   duration = classicDurationSec();
   remaining = duration;
   dwellDoorStation = -1;
@@ -1590,13 +1654,13 @@ function arrive() {
   if (window.__flushPendingUpdate) setTimeout(window.__flushPendingUpdate, 600);
   stopRealPolling();
   const sessions = loadSessions();
-  sessions.push({
+  if (!testSpeedUsed) sessions.push({
     task: currentTask, routeId: route.id, mode: wasReal ? 'real' : 'classic',
     from: fromStation.zh, to: toStation.zh, minutes: sessionMinutes,
     finishedAt: new Date().toISOString()
   });
   localStorage.setItem(STORE_KEY, JSON.stringify(sessions.slice(-200))); window.dispatchEvent(new Event('nf-state-changed')); window.dispatchEvent(new Event('nf-state-changed'));
-  const earned = creditTickets(reward);
+  const earned = testSpeedUsed ? false : creditTickets(reward);
   renderBalance();
   buildRoutePicker();
   buildTrainPicker();
@@ -1623,7 +1687,9 @@ function arrive() {
     audio.doorOpening();
 announceArrivedAt(toStation, true);
   }, Math.max(chimeMs, 600));
-  setMsg('controlMsg', '到站。完成一趟專注，+' + reward + ' 張車票已存入您的旅程紀錄。', 'ok');
+  setMsg('controlMsg', testSpeedUsed
+    ? '到站。測試倍速行程，不發車票、不計正式紀錄。'
+    : '到站。完成一趟專注，+' + reward + ' 張車票已存入您的旅程紀錄。', 'ok');
   if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
 }
 
@@ -1654,6 +1720,21 @@ function finishBreak() {
 
 $('startBtn').addEventListener('click', startJourney);
 $('pauseBtn').addEventListener('click', togglePause);
+$('testSpeedBtn').addEventListener('click', () => {
+  if (sessionMode === 'real') return;
+  const next = testSpeed >= 8 ? 1 : testSpeed * 2;
+  if (state === 'running') {
+    const rem = Math.max(0, (endAt - Date.now()) / 1000);
+    endAt = Date.now() + rem * (testSpeed / next) * 1000;
+  } else if (state === 'paused') {
+    remaining = remaining * (testSpeed / next);
+  }
+  testSpeed = next;
+  if (next > 1) testSpeedUsed = true;
+  setMsg('controlMsg', '測試倍速 ×' + next +
+    '：只供測試，今趟不發車票、不計正式紀錄。', '');
+  render();
+});
 $('abandonBtn').addEventListener('click', abandon);
 $('breakBtn').addEventListener('click', startBreak);
 $('againBtn').addEventListener('click', () => {
@@ -2071,6 +2152,7 @@ $('toClassicBtn').addEventListener('click', () => {
   sessionMode = 'classic';
   localStorage.setItem(MODE_KEY, 'classic');
   sessionFocusMinutes = focusMinutes;
+  testSpeed = 1; testSpeedUsed = false;
   const classicBaseSec = classicDurationSec();
   duration = Math.min(classicBaseSec,
     Math.max(Math.min(60, classicBaseSec), classicBaseSec - elapsed));

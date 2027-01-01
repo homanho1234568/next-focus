@@ -78,14 +78,14 @@
       color: '#53B7E8', dir: 'UP', env: 'newterritories',
       stations: ['HUH', 'MKK', 'KOT', 'TAW', 'SHT', 'FOT', 'UNI', 'TAP', 'TWO', 'FAN', 'SHS'].map(station),
       weights: [3, 4, 5, 3, 3, 5, 4, 3, 6, 3], beyond: ['LOW', 'LMC'],
-      note: '馬場站只在賽馬日開放，此程不經馬場站。真實車程約 39 至 40 分鐘；經典專注時段可自選 5 至 60 分鐘。'
+      note: '馬場站僅在賽馬日開放，本趟行程不經馬場站。真實車程約 39 至 40 分鐘；經典專注時段可自選 5 至 60 分鐘。'
     },
     {
       id: 'tcl-tuc-hok', line: 'TCL', lineZh: '東涌綫', lineEn: 'Tung Chung Line',
       color: '#F7943E', dir: 'DOWN', env: 'coastal',
       stations: ['TCW', 'TUC', 'TCE', 'SUN', 'TSY', 'LAK', 'NAC', 'OLY', 'KOW', 'HOK'].map(station),
       weights: [2, 2, 5, 7, 3, 4, 2, 2, 3], beyond: [],
-      note: '東涌西、東涌東興建中，預計 2029 年 12 月通車；經典模式可預覽全程，實時模式只限現有路段、不停該兩站。真實車程約 34 分鐘；經典專注時段可自選 5 至 60 分鐘，站距按真實比例推算。'
+      note: '東涌西、東涌東興建中，預計 2029 年 12 月通車；經典模式可預覽全程，即時模式僅限現有路段，不停靠該兩站。真實車程約 34 分鐘；經典專注時段可自選 5 至 60 分鐘，站距依真實比例推算。'
     },
     {
       id: 'twl-tsw-jor', line: 'TWL', lineZh: '荃灣綫', lineEn: 'Tsuen Wan Line',
@@ -114,7 +114,7 @@
       stations: ['WEW', 'FUT', 'SZN'].map(station),
       weights: [26, 9], beyond: [], maxSpeedKmh: 350,
       profile: 'hsr', visualMaxUnits: 24,
-      note: '高鐵香港西九龍經福田往深圳北，全程 35 分鐘（西九龍至福田 26 分鐘、福田至深圳北 9 分鐘）；經典專注時段可自選 5 至 60 分鐘。路線同列車自由配搭，速度跟所揀列車（CR450BF 線性加速至 350 km/h）；專注時長不變。走線為近似（大部分隧道），跨境段無公開實時班次 API，只設經典模式。'
+      note: '高鐵香港西九龍經福田往深圳北，全程 35 分鐘（西九龍至福田 26 分鐘、福田至深圳北 9 分鐘）；經典專注時段可自選 5 至 60 分鐘。路線與列車可自由搭配，速度依所選列車（CR450BF 線性加速至 350 km/h）；專注時長不變。走線為近似路線（大部分為隧道），跨境段無公開即時班次 API，僅設經典模式。'
     },
     {
       id: 'hyp-wew-gzn', line: 'HYP', lineZh: 'Hyperloop 真空管道', lineEn: 'Hyperloop',
@@ -122,7 +122,7 @@
       stations: ['WEW', 'SZN', 'GZN'].map(station),
       weights: [8, 12], beyond: [], maxSpeedKmh: 1000,
       profile: 'hyperloop', visualMaxUnits: 42,
-      note: '原創概念線：香港西九龍經深圳北往廣州南。路線同列車自由配搭，速度跟所揀列車（Hyperloop pod 線性加速至 1000 km/h）。只設經典模式，專注時長自選 5 至 60 分鐘不變，景物速度按比例映射避免畫面閃爍。'
+      note: '原創概念路線：香港西九龍經深圳北往廣州南。路線與列車可自由搭配，速度依所選列車（Hyperloop pod 線性加速至 1000 km/h）。僅設經典模式，專注時長自選 5 至 60 分鐘不變，景物速度依比例映射，以避免畫面閃爍。'
     }
   ];
 
@@ -348,8 +348,8 @@
   var SPEED_PROFILES = {
     hsr: { maxSpeedKmh: 350, accelFrac: 0.18, brakeFrac: 0.22,
       visualMaxUnits: 24 },
-    hyperloop: { maxSpeedKmh: 1000, accelFrac: 0.30,
-      brakeFrac: 0.30, visualMaxUnits: 42 }
+    hyperloop: { maxSpeedKmh: 1000, accelFrac: 0.12,
+      brakeFrac: 0.18, visualMaxUnits: 42 }
   };
   function easeSegmentLinear(frac, accelFrac, brakeFrac, maxSpeedKmh) {
     var f = clamp01(frac);

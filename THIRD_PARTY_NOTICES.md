@@ -114,3 +114,8 @@ licence. These model files are **not** covered by this project's MIT
 licence and are excluded from the public GitHub repo. Next Focus is
 free and non-commercial. Vehicle and railway marks belong to their
 respective owners; this is an unofficial community model.
+
+
+## Structures data (v57)
+
+Footbridge polygons near each line: Highways Department, via CSDI / DATA.GOV.HK (official open data). Road-crossing bridges, rail viaducts and tunnels: OpenStreetMap bridge/tunnel tags (ODbL), explicitly not official data. Announcements are TTS-only from v57; pre-generated Fish fragments are temporarily removed from the deployment.
