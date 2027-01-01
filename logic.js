@@ -41,7 +41,9 @@
     SKM: ['石硤尾', 'Shek Kip Mei'], WHA: ['黃埔', 'Whampoa'],
     WEW: ['香港西九龍', 'Hong Kong West Kowloon'],
     FUT: ['福田', 'Futian'], SZN: ['深圳北', 'Shenzhen North'],
-    GZN: ['廣州南', 'Guangzhou South']
+    GZN: ['廣州南', 'Guangzhou South'],
+    HFS: ['海风坂', 'Haifengzaka'], YYT: ['雨夜踏切', 'Rainy Crossing'],
+    HFE: ['海风坂終點', 'Haifengzaka Terminus']
   };
 
   // Under construction, expected to open Dec 2029 (Tung Chung Line
@@ -123,6 +125,13 @@
       weights: [8, 12], beyond: [], maxSpeedKmh: 1000,
       profile: 'hyperloop', visualMaxUnits: 42,
       note: '原創概念路線：香港西九龍經深圳北往廣州南。路線與列車可自由搭配，速度依所選列車（Hyperloop pod 線性加速至 1000 km/h）。僅設經典模式，專注時長自選 5 至 60 分鐘不變，景物速度依比例映射，以避免畫面閃爍。'
+    },
+    {
+      id: 'haifeng-test', line: 'HFS', lineZh: '海风坂測試', lineEn: 'Haifengzaka Test',
+      color: '#ffda87', dir: 'UP', env: 'haifeng', real: false, free: true,
+      stations: ['HFS', 'YYT', 'HFE'].map(station),
+      weights: [1, 1], beyond: [],
+      note: '測試路線：月台自動上車，乘搭海风坂場景車輛（作者 Xsaku 已授權，署名保留）；上車全自動，唔使手動走或撳。僅設經典模式，專注時長自選 5 至 60 分鐘。'
     }
   ];
 
@@ -144,9 +153,13 @@
     { id: 'hyperloop', nameZh: 'Hyperloop pod',
       nameEn: 'Hyperloop pod', homeRoutes: ['hyp-wew-gzn'],
       color: '#7C5CFF', maxSpeedKmh: 1000,
-      profile: 'hyperloop', visualMaxUnits: 42 }
+      profile: 'hyperloop', visualMaxUnits: 42 },
+    { id: 'haifeng', nameZh: '海风坂場景車輛',
+      nameEn: 'Haifengzaka Railcar', homeRoutes: ['haifeng-test'],
+      color: '#ffda87', free: true }
   ];
   function trainUnlocked(train, unlockedIds) {
+    if (train.free) return true;
     return train.homeRoutes.some(function (id) {
       return (unlockedIds || []).indexOf(id) >= 0;
     });

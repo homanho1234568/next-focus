@@ -1,7 +1,7 @@
 // Next Focus - app logic: focus sessions (classic + real train), sound,
 // announcements, real-time MTR data, PWA install.
 import { createScene } from './scene.js?v=48';
-const BUILD = 'v59';
+const BUILD = 'v60';
 import { createAudio } from './audio.js?v=48';
 
 const L = window.NextFocusLogic;
@@ -49,7 +49,7 @@ function loadTickets() {
 }
 let tickets = loadTickets();
 function saveTickets() { localStorage.setItem(TICKET_KEY, JSON.stringify(tickets)); window.dispatchEvent(new Event('nf-state-changed')); }
-function isUnlocked(r) { return tickets.unlocked.includes(r.id); }
+function isUnlocked(r) { return r.free || tickets.unlocked.includes(r.id); }
 function unlockPrice() { return L.nextUnlockPrice(tickets.unlocked, FREE_ROUTE_ID); }
 function renderBalance() { $('ticketBalance').textContent = String(tickets.balance); }
 
@@ -488,14 +488,6 @@ function buildRoutePicker() {
     btn.addEventListener('click', () => locked ? askUnlock(r) : selectRoute(r));
     picker.appendChild(btn);
   });
-  const testBtn = document.createElement('button');
-  testBtn.type = 'button';
-  testBtn.className = 'route-chip';
-  testBtn.innerHTML = '<span class="chip-line"><span class="chip-dot" style="background:#ffda87"></span>海风坂測試地圖</span>' +
-    '<span class="chip-route">雨夜踏切 · 場景作者 Xsaku（已授權）· 測試用途</span>';
-  testBtn.setAttribute('aria-label', '海风坂測試地圖，雨夜踏切，場景作者 Xsaku');
-  testBtn.addEventListener('click', () => { location.href = 'haifeng/'; });
-  picker.appendChild(testBtn);
 }
 
 function buildTrainPicker() {
@@ -593,6 +585,11 @@ $('boardStation').addEventListener('change', e => {
 
 function selectRoute(r) {
   route = r;
+  if (r.id === 'haifeng-test') {
+    train = L.TRAINS.find(t => t.id === 'haifeng') || train;
+    localStorage.setItem(TRAIN_KEY, train.id);
+    scene.setEnvironment(route.env, route.id, train.id);
+  }
   boardIndex = 0;
   localStorage.setItem(ROUTE_KEY, r.id);
   resetSession('idle');

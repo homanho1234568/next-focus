@@ -7,7 +7,7 @@ let passed = 0;
 function check(name, fn) { fn(); passed += 1; console.log('ok -', name); }
 
 check('routes have ordered stations and no fixed session minutes', () => {
-  assert.strictEqual(L.ROUTES.length, 7);
+  assert.strictEqual(L.ROUTES.length, 8);
   L.ROUTES.forEach(r => {
     assert.strictEqual(r.minutes, undefined);
     assert.ok(r.note.includes('自選 5 至 60 分鐘'), r.id + ' note');
@@ -25,7 +25,7 @@ check('routes have ordered stations and no fixed session minutes', () => {
   assert.strictEqual(tcl.line, 'TCL');
   assert.strictEqual(tcl.dir, 'DOWN');
   const ids = L.ROUTES.map(r => r.line);
-  assert.deepStrictEqual(ids, ['EAL', 'TCL', 'TWL', 'KTL', 'ISL', 'HSR', 'HYP']);
+  assert.deepStrictEqual(ids, ['EAL', 'TCL', 'TWL', 'KTL', 'ISL', 'HSR', 'HYP', 'HFS']);
   assert.strictEqual(L.ROUTES[0].stations[0].zh, '紅磡');
   L.ROUTES.forEach(r => assert.strictEqual(r.weights.length, r.stations.length - 1));
 });
@@ -650,7 +650,7 @@ check('HSR/Hyperloop linear acceleration to 350/1000 km/h', () => {
 
 check('train/route independent: speed follows train', () => {
   assert.deepStrictEqual(L.TRAINS.map(t => t.id),
-    ['r', 'a', 'm', 'hsr', 'hyperloop']);
+    ['r', 'a', 'm', 'hsr', 'hyperloop', 'haifeng']);
   const hypTrain = L.TRAINS.find(t => t.id === 'hyperloop');
   const hsrTrain = L.TRAINS.find(t => t.id === 'hsr');
   const eal = L.ROUTES[0];
