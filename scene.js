@@ -924,30 +924,56 @@ export function createScene(canvas) {
   const hyperloopTube = new THREE.Group();
   const hyperloopRings = [];
   {
-    const tube = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.3, 4.3, 540, 28, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true,
-        opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
-    tube.rotation.x = Math.PI / 2; tube.position.y = 2.4;
-    hyperloopTube.add(tube);
-    const ringGeo = new THREE.TorusGeometry(4.3, 0.09, 8, 36);
+    // Underground: no transparent tube shell (it clipped through the
+    // platform). Complete lining rings only, sized to clear the pod
+    // and sit wholly inside the tunnel box: radius 2.9 about y=3.1,
+    // bottom at y=0.2 above the guideway, top y=6.0 under ceiling.
+    const ringGeo = new THREE.TorusGeometry(2.9, 0.09, 8, 40);
     const ringMat = flatMat({ color: 0x39415c,
-      emissive: 0x7c5cff, emissiveIntensity: 0.35 });
+      emissive: 0x7c5cff, emissiveIntensity: 0.5 });
     for (let i = 0; i < 45; i++) {
       const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.position.set(0, 2.4, -264 + i * 12);
+      ring.position.set(0, 3.1, -264 + i * 12);
       ring.userData.baseZ = ring.position.z;
       hyperloopTube.add(ring);
       hyperloopRings.push(ring);
     }
-    const stripParts = [];
-    [4.05, -4.05].forEach(x =>
-      pushBox(stripParts, 0.12, 0.12, 540, x, 3.4, 0, 0x7c5cff));
-    pushBox(stripParts, 0.16, 0.1, 540, 0, 6.55, 0, 0xbfe9ff);
-    pushBox(stripParts, 2.6, 0.35, 540, 0, 0.02, 0, 0x232a3d);
-    hyperloopTube.add(mergedMesh(stripParts, vcMat));
     hyperloopTube.visible = false;
     scene.add(hyperloopTube);
+  }
+  // Dedicated underground Hyperloop station: platform sits OUTSIDE
+  // the ring opening (edge x=2.15, pod door face x=1.59), portal
+  // rings at both ends clear of the platform, ceiling carried by
+  // the back wall + columns, no canopy slab over the guideway.
+  const hyperloopStation = new THREE.Group();
+  {
+    const parts = [];
+    pushBox(parts, 5.4, 1.25, 62, 4.85, 0.0, 0, 0xb9bfc4);      // slab, top y=0.625
+    pushBox(parts, 0.45, 0.04, 62, 2.5, 0.65, 0, 0xffc72c);      // yellow line
+    pushBox(parts, 0.3, 6.6, 62, 7.7, 3.0, 0, 0xcfd8dc);         // back wall
+    pushBox(parts, 5.7, 0.25, 62, 4.95, 6.35, 0, 0x8d979e);      // ceiling on wall
+    pushBox(parts, 0.5, 0.06, 60, 4.6, 6.2, 0, 0xfff2cc);        // flush light trough
+    for (let z = -27; z <= 27; z += 9)
+      pushBox(parts, 0.34, 5.6, 0.34, 7.35, 3.4, z, 0x7d878f);   // columns
+    // half-height gates with gaps at the pod doors (z=-6, +6)
+    [[-31,-8.2],[-3.8,3.8],[8.2,31]].forEach(([a,b]) => {
+      pushBox(parts, 0.08, 1.25, b-a, 2.2, 1.28, (a+b)/2, 0x9fd8e8);
+      pushBox(parts, 0.14, 0.1, b-a, 2.2, 1.95, (a+b)/2, 0x39434b);
+    });
+    hyperloopStation.add(mergedMesh(parts, new THREE.MeshBasicMaterial({ vertexColors: true })));
+    const signFace = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), platformSignMat);
+    signFace.rotation.y = -Math.PI / 2;
+    signFace.position.set(7.53, 4.2, 0);
+    hyperloopStation.add(signFace);
+    [-34, 34].forEach(z => {
+      const portal = new THREE.Mesh(
+        new THREE.TorusGeometry(2.9, 0.14, 8, 40),
+        flatMat({ color: 0x39415c, emissive: 0x7c5cff, emissiveIntensity: 0.6 }));
+      portal.position.set(0, 3.1, z);
+      hyperloopStation.add(portal);
+    });
+    hyperloopStation.visible = false;
+    scene.add(hyperloopStation);
   }
   // Hyperloop runs entirely in an underground tunnel with
   // underground stations: repeating charcoal wall panels, cable
@@ -956,28 +982,30 @@ export function createScene(canvas) {
   const hyperloopTunnel = new THREE.Group();
   const hyperloopSegments = [];
   {
+    // One merged 540-unit tunnel scrolling by its 15-unit pattern
+    // period: 1 draw call instead of 36 segment meshes + 45 rings.
+    const parts = [];
     for (let i = 0; i < 36; i++) {
-      const parts = [];
+      const z0 = -262.5 + i * 15;
       [5.4, -5.4].forEach(x => {
-        pushBox(parts, 0.35, 7.2, 14.6, x, 3.1, 0,
-          i % 2 ? 0x2b2f33 : 0x30353a);
-        pushBox(parts, 0.1, 0.09, 14.6, x * 0.965, 3.9, 0, 0x59636b);
-        pushBox(parts, 0.1, 0.09, 14.6, x * 0.965, 2.4, 0, 0x454c53);
+        pushBox(parts, 0.35, 7.2, 14.6, x, 3.1, z0, i % 2 ? 0x3a4046 : 0x42484f);
+        pushBox(parts, 0.1, 0.09, 14.6, x * 0.965, 3.9, z0, 0x7d878f);
+        pushBox(parts, 0.1, 0.09, 14.6, x * 0.965, 2.4, z0, 0x59636b);
       });
-      pushBox(parts, 11.2, 0.35, 14.6, 0, 6.85, 0, 0x23272b);
-      pushBox(parts, 2.2, 0.1, 1.8, 0, 6.62, 0, 0xffe9bb);
-      pushBox(parts, 5.2, 0.3, 14.6, 0, -0.42, 0, 0x2e343a);
-      for (let k = -3; k <= 3; k++) {
-        pushBox(parts, 3.1, 0.16, 0.55, 0, -0.18, k * 2, 0x39434b);
-      }
-      [2.05, -2.05].forEach(x =>
-        pushBox(parts, 0.22, 0.14, 14.6, x, 0.02, 0, 0x8d979e));
-      const seg = mergedMesh(parts, vcMat);
-      seg.position.z = -262.5 + i * 15;
-      seg.userData.baseZ = seg.position.z;
-      hyperloopTunnel.add(seg);
-      hyperloopSegments.push(seg);
+      pushBox(parts, 11.2, 0.35, 14.6, 0, 6.85, z0, 0x30353a);
+      pushBox(parts, 0.5, 0.06, 14.6, 0, 6.65, z0, 0xffe9bb);
+      pushBox(parts, 11.2, 0.3, 14.6, 0, -0.5, z0, 0x59636b);
+      pushBox(parts, 3.6, 0.42, 14.6, 0, -0.16, z0, 0x8d979e);
+      for (let k = -3; k <= 3; k++)
+        pushBox(parts, 3.0, 0.14, 0.6, 0, 0.1, z0 + k * 2, 0x2b333a);
+      [1.05, -1.05].forEach(x =>
+        pushBox(parts, 0.2, 0.16, 14.6, x, 0.22, z0, 0xe8eef2));
     }
+    const tunnelMesh = mergedMesh(parts,
+      new THREE.MeshBasicMaterial({ vertexColors: true }));
+    tunnelMesh.frustumCulled = false;
+    hyperloopTunnel.add(tunnelMesh);
+    hyperloopSegments.push(tunnelMesh);
     hyperloopTunnel.visible = false;
     scene.add(hyperloopTunnel);
   }
@@ -1153,6 +1181,96 @@ export function createScene(canvas) {
     return cm;
   };
   const carMeshes = [makeCarMeshes(train, true), makeCarMeshes(train, true)];
+  // HSR 8-car formation (head + 6 intermediate + tail). Head/tail
+  // keep the CR450BF model; intermediates are original low-poly
+  // cars sharing one merged geometry (FPS: ~600 tris each vs the
+  // model's ~25k exterior per car). Pitch matches the model car.
+  const hsrFormation = new THREE.Group();
+  const hsrOppFormation = new THREE.Group();
+  {
+    const parts = [];
+    pushBox(parts, 2.86, 2.5, 27.6, 0, 2.15, 0, 0xf2f4f6);       // body
+    pushBox(parts, 2.5, 0.55, 27.6, 0, 3.62, 0, 0xd7dde2);       // roof
+    [1.44, -1.44].forEach(x => {
+      pushBox(parts, 0.06, 0.85, 24.5, x, 2.78, 0, 0x14202c);    // window band
+      pushBox(parts, 0.06, 0.22, 27.6, x, 1.62, 0, 0xc8102e);    // red stripe
+      [-11.5, 11.5].forEach(z =>
+        pushBox(parts, 0.08, 2.05, 1.25, x, 2.0, z, 0xdfe6ec));  // plug doors
+    });
+    pushBox(parts, 2.3, 0.7, 27.6, 0, 0.62, 0, 0x2b333a);        // skirt
+    [-9.5, 9.5].forEach(z => {
+      pushBox(parts, 2.0, 0.55, 3.4, 0, 0.38, z, 0x232a3d);      // bogies
+    });
+    const geoMesh = mergedMesh(parts, vcBrightMat);
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(geoMesh.geometry, vcBrightMat);
+      m.frustumCulled = false;
+      m.position.z = 14.525 + i * 29.05;
+      hsrFormation.add(m);
+      const o = new THREE.Mesh(geoMesh.geometry, vcBrightMat);
+      o.frustumCulled = false;
+      o.position.z = 14.525 + i * 29.05;
+      hsrOppFormation.add(o);
+    }
+    // Pantographs on intermediate cars 2 and 5.
+    [1, 4].forEach(i => {
+      const pp = [];
+      pushBox(pp, 1.7, 0.09, 0.5, 0, 4.55, 0, 0x39434b);
+      [-0.7, 0.7].forEach(x =>
+        pushBox(pp, 0.08, 0.75, 0.08, x, 4.2, 0, 0x39434b, 0, x > 0 ? 0.5 : -0.5));
+      const pm = mergedMesh(pp, vcBrightMat);
+      pm.position.z = 14.525 + i * 29.05;
+      hsrFormation.add(pm);
+    });
+    hsrFormation.visible = false; hsrOppFormation.visible = false;
+    train.add(hsrFormation); oppTrain.add(hsrOppFormation);
+  }
+  // Smooth rebuilt nose shell over the decimated CR450BF nose
+  // (blue wrap was jagged/smeared): lofted elliptical rings
+  // shrinking to the tip, vertex-coloured white body, dark blue
+  // windshield band and red stripe with clean boundaries.
+  const hsrNose = (() => {
+    const rings = [];
+    const N = 14, M = 24;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;                       // 0 at body, 1 at tip
+      const z = -5.5 - t * 8.6;
+      const shrink = Math.pow(1 - t, 0.62);
+      const rx = 1.46 * (0.25 + 0.75 * shrink);
+      const ry = 1.62 * (0.3 + 0.7 * shrink);
+      const cy = 2.28 - t * 0.55;
+      rings.push({ z, rx, ry, cy, t });
+    }
+    const pos = [], col = [], idx = [];
+    const white = [0.95, 0.96, 0.97], blue = [0.05, 0.13, 0.32],
+      glass = [0.08, 0.2, 0.38], red = [0.78, 0.06, 0.18];
+    rings.forEach(r => {
+      for (let j = 0; j <= M; j++) {
+        const a = j / M * Math.PI * 2;
+        const x = Math.cos(a) * r.rx, y = r.cy + Math.sin(a) * r.ry;
+        pos.push(x, Math.max(0.55, y), r.z);
+        let c = white;
+        if (Math.sin(a) > 0.25 && r.t > 0.18 && r.t < 0.82) c = glass;
+        else if (Math.sin(a) > 0.55) c = blue;
+        else if (Math.abs(Math.sin(a) + 0.25) < 0.16) c = red;
+        col.push(c[0], c[1], c[2]);
+      }
+    });
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+      const a = i * (M + 1) + j, b = a + M + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
+      vertexColors: true, side: THREE.DoubleSide }));
+    m.frustumCulled = false; m.visible = false;
+    return m;
+  })();
+
+  carMeshes[0].group.add(hsrNose);
   const oppCarMeshes = [makeCarMeshes(oppTrain, false),
     makeCarMeshes(oppTrain, false)];
   // Door animation state: 0 closed, 1 fully open.
@@ -1597,7 +1715,7 @@ export function createScene(canvas) {
       oppFallback.visible = false;
       trainModelInfo = { loaded: true, key, label: data.label,
         triangles: data.triangleCount, trainLength: data.trainLength,
-        interior: !!geos.interior, glass: !!geos.glass,
+        interior: !!geos.interior, glass: !!geos.glass, cars: key === 'hsr' ? 8 : 2,
         doors: !!(geos.doorPosInterior && geos.doorPosExterior),
         bucketTriangles: data.bucketTriangles || null };
       applyViewMode();
@@ -1952,10 +2070,19 @@ export function createScene(canvas) {
                 boxAt(detail, a, lat, (groundY - 0.25 + trunkTop) / 2,
                   0.22, trunkTop - groundY + 0.25, 0.22, 0x4a3a2a);
                 const greens = [0x2e5d33, 0x386b3a, 0x27502e, 0x41763f];
-                boxAt(detail, a, lat, th + 0.55, 1.2, 1.1, 1.2,
-                  greens[segIdx % 4]);
-                boxAt(detail, a, lat, th + 1.2, 0.8, 0.7, 0.8,
-                  greens[(segIdx + 1) % 4]);
+                // Clustered canopy: overlapping rotated masses at
+                // varied offsets/heights, branches into the crown,
+                // never a single floating cube.
+                const tp = lateralPoint(a, lat, 0);
+                [[0,0,0,1.35],[0.45,0.32,0.2,0.95],[-0.42,0.28,-0.18,0.9],
+                 [0.12,0.62,-0.3,0.8],[-0.15,0.55,0.38,0.75]].forEach((o,oi) => {
+                  pushBox(detail, o[3], o[3]*0.82, o[3],
+                    tp[0]+o[0], th+0.75+o[1], tp[2]+o[2],
+                    greens[(segIdx+oi)%4], oi*0.7, oi*0.35, oi*0.5);
+                });
+                [[0.4,0.3],[-0.38,-0.25]].forEach(o =>
+                  pushBox(detail, 0.1, 0.9, 0.1, tp[0]+o[0]/2,
+                    trunkTop+0.25, tp[2]+o[1]/2, 0x4a3a2a, 0, o[1], -o[0]));
               } else if (hh > 0.2) {
                 boxAt(detail, a, baseLat + side * 1.2,
                   -0.55 + a.elevY + 0.28, 1.1, 0.65,
@@ -2351,12 +2478,12 @@ export function createScene(canvas) {
       }
       // Facade windows on both long faces: dark by day, a lit
       // subset in the night glow layer.
-      if (hs > 4 && bw > 2 && hash01(chainage * 0.37) > 0.35) {
+      if (hs > 3 && bw > 1.4) {
         const detail = detailFor(key);
         const glow = glowFor(key);
         const cosA = Math.cos(angle), sinA = Math.sin(angle);
-        const cols = Math.min(4, Math.floor(bw / 1.1));
-        const rows = Math.min(5, Math.floor((hs - 2) / 1.6));
+        const cols = Math.min(6, Math.max(2, Math.floor(bw / 0.9)));
+        const rows = Math.min(9, Math.max(2, Math.floor((hs - 1.5) / 1.35)));
         // Only the facade facing the track gets windows.
         const smB = sampleWorld(chainage);
         const cross = smB.hx * (z - smB.z) - smB.hz * (x - smB.x);
@@ -2364,8 +2491,8 @@ export function createScene(canvas) {
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
             const lx = (c - (cols - 1) / 2) * 1.1;
-            const wy = 0.4 + r * 1.6 + elevOff;
-            [faceSign].forEach(sideSign => {
+            const wy = 0.2 + r * 1.35 + elevOff;
+            [faceSign, -faceSign].forEach(sideSign => {
               const lz = sideSign * (bd2 / 2 + 0.03);
               const wx = x + lx * cosA + lz * sinA;
               const wz = z - lx * sinA + lz * cosA;
@@ -2430,12 +2557,30 @@ export function createScene(canvas) {
             pushBox(detail, 0.16, 0.09, len, mxb + ox, roadY + 0.92,
               mzb + oz, 0xd7dde2, rotYb);
           });
-          // Pillars only where they land outside the train envelope.
-          [[x1, z1], [x2, z2]].forEach(([ex, ez]) => {
-            if (distToCorridor(ex, ez) > 7) {
-              pushBox(detail, 0.9, roadY, 0.9, ex, roadY / 2 - 0.3, ez,
+          // Piers + approach ramps at BOTH ends: the deck must
+          // connect to ground, never end mid-air (broken bridge).
+          [[x1, z1, -1], [x2, z2, 1]].forEach(([ex, ez, dirS]) => {
+            if (distToCorridor(ex, ez) > 6) {
+              pushBox(detail, 1.0, roadY + 0.6, 1.0, ex, roadY / 2 - 0.3, ez,
                 0x8d979e, rotYb);
+              pushBox(detail, 1.6, 0.4, 1.6, ex, -0.45, ez, 0x6b767e, rotYb);
             }
+            const rampLen = 16;
+            const rx = ex + dx / len * rampLen * dirS;
+            const rz = ez + dz / len * rampLen * dirS;
+            const rampAng = Math.atan2(roadY + 0.34, rampLen);
+            pushBox(detail, 3.4, 0.3, rampLen,
+              (ex + rx) / 2, roadY / 2 - 0.17, (ez + rz) / 2,
+              0x39434b, rotYb, dirS > 0 ? rampAng : -rampAng);
+            [1.72, -1.72].forEach(off => {
+              const ox = -dz / len * off, oz = dx / len * off;
+              pushBox(detail, 0.1, 0.8, rampLen,
+                (ex + rx) / 2 + ox, roadY / 2 + 0.3, (ez + rz) / 2 + oz,
+                0x9fc4d4, rotYb, dirS > 0 ? rampAng : -rampAng);
+            });
+            pushBox(detail, 1.0, roadY * 0.55, 1.0,
+              ex + dx / len * 6 * dirS, roadY * 0.27 - 0.3,
+              ez + dz / len * 6 * dirS, 0x8d979e, rotYb);
           });
           // Deck lighting strip.
           pushBox(glow, 0.14, 0.06, len, mxb, roadY + 0.98, mzb,
@@ -2519,10 +2664,25 @@ export function createScene(canvas) {
       [-0.42, 0.42].forEach(f => {
         const px = x + Math.cos(rotY) * lenM * WORLD_SCALE * f;
         const pz = z - Math.sin(rotY) * lenM * WORLD_SCALE * f;
-        if (distToCorridor(px, pz) > 7) {
-          pushBox(parts, 0.8, deckY, 0.8, px, deckY / 2 - 0.3, pz,
+        if (distToCorridor(px, pz) > 6) {
+          pushBox(parts, 0.8, deckY + 0.6, 0.8, px, deckY / 2 - 0.3, pz,
             0x8d979e, rotY);
+          pushBox(parts, 1.5, 0.4, 1.5, px, -0.45, pz, 0x6b767e, rotY);
         }
+      });
+      // End access ramps down to ground at both ends.
+      [-1, 1].forEach(dirS => {
+        const ex = x + Math.cos(rotY) * lenM * WORLD_SCALE / 2 * dirS;
+        const ez = z - Math.sin(rotY) * lenM * WORLD_SCALE / 2 * dirS;
+        const rampLen = 13, rampAng = Math.atan2(deckY + 0.55, rampLen);
+        const rx = ex + Math.cos(rotY) * rampLen * dirS;
+        const rz = ez - Math.sin(rotY) * rampLen * dirS;
+        pushBox(parts, rampLen, 0.28, widM * WORLD_SCALE * 0.8,
+          (ex + rx) / 2, deckY / 2 - 0.28, (ez + rz) / 2,
+          0x9aa4ab, rotY, 0, dirS > 0 ? rampAng : -rampAng);
+        pushBox(parts, 0.8, deckY * 0.55, 0.8,
+          ex + Math.cos(rotY) * 5 * dirS, deckY * 0.27 - 0.3,
+          ez - Math.sin(rotY) * 5 * dirS, 0x8d979e, rotY);
       });
     });
     // Water polygons in real coordinates, chunked by centroid chainage.
@@ -3678,6 +3838,7 @@ export function createScene(canvas) {
   // ----- state + camera control -----
   const journey = { mode: 'idle', phase: 'idle', velocityRatio: 0, waitSeconds: 0, progress: 0, segmentProgress: 0, segFromIndex: 0, segToIndex: 1, segFraction: 0, stationZh: '紅磡', stationEn: 'Hung Hom', signLabel: '出發站', nextStationZh: '旺角東', nextStationEn: 'Mong Kok East', color: '#53B7E8', env: 'newterritories', stations: [], currentIndex: 0, nextIndex: 1, platformSide: 'right', timerText: '--:--', timerLabel: '專注倒數', speedKmh: 0, maxSpeedKmh: 0, speedPhase: 'stopped' };
   let speed = 0, worldOffset = 0, elapsed = 0;
+  let stationTravel = 0, stationPz = 400;
   let tiltCurrent = 0;
   let viewMode = 'window'; // follow | rear | cab | window | top
   // Free 360-degree camera: yaw is unbounded in every view (interior,
@@ -3878,6 +4039,8 @@ export function createScene(canvas) {
         cm.doorPosExtL.visible = cm.doorNegExtL.visible = false;
       }
       cm.front.visible = false; // model noses are real geometry now
+      if (cm === carMeshes[0]) hsrNose.visible = loaded &&
+        trainModelKey === 'hsr' && !inside;
       if (cm.floor) cm.floor.visible = loaded && trainModelKey !== 'hsr' &&
         (inside || view === 'platform');
       if (cm.refine) cm.refine.visible = loaded &&
@@ -3893,6 +4056,8 @@ export function createScene(canvas) {
     timerMeshes.forEach(m => {
       m.visible = diag.lcd && trainModelKey !== 'hsr' && lcdInside;
     });
+    hsrFormation.visible = loaded && trainModelKey === 'hsr' && !inside;
+    hsrOppFormation.visible = loaded && trainModelKey === 'hsr';
     hsrLedMeshes.forEach(m => {
       m.visible = trainModelKey === 'hsr' && lcdInside;
     });
@@ -3910,6 +4075,8 @@ export function createScene(canvas) {
     updateShellVisibility();
     lcdMeshes.forEach(m => { m.visible = diag.lcd && trainModelKey !== 'hsr' && view === 'interior'; });
     timerMeshes.forEach(m => { m.visible = diag.lcd && trainModelKey !== 'hsr' && view === 'interior'; });
+    hsrFormation.visible = loaded && trainModelKey === 'hsr' && !inside;
+    hsrOppFormation.visible = loaded && trainModelKey === 'hsr';
     hsrLedMeshes.forEach(m => { m.visible = trainModelKey === 'hsr' && view === 'interior'; });
     // Wheels poke through the carriage floor (radius 0.42 at y 0.42,
     // floor at 0.68): hide them from the interior camera.
@@ -4210,10 +4377,9 @@ export function createScene(canvas) {
       hillMesh.visible = false;
       hyperloopRings.forEach(ring => {
         ring.position.z = ((ring.userData.baseZ + worldOffset + 264) % 528 + 528) % 528 - 264;
+        ring.visible = Math.abs(ring.position.z - stationPz) > 36;
       });
-      hyperloopSegments.forEach(seg => {
-        seg.position.z = ((seg.userData.baseZ + worldOffset + 270) % 540 + 540) % 540 - 270;
-      });
+      hyperloopSegments.forEach(seg => { seg.position.z = worldOffset % 15; });
       hyperloopDoors.forEach(door => {
         door.position.z = door.userData.baseZ +
           door.userData.slideDir * doorAmount * 1.15;
@@ -4260,21 +4426,35 @@ export function createScene(canvas) {
           pm.signs.forEach(sign => { sign.visible = false; });
         });
         currentPlatformDist = 999;
+        // Station recedes by ACTUAL travelled distance, not segment
+        // fraction: on a 60-min session the fraction tied the
+        // platform beside the pod for minutes into cruise.
+        if (journey.mode === 'waiting' || journey.mode === 'boarding' ||
+            journey.phase === 'dwell' || journey.phase === 'departing' ||
+            journey.mode === 'arrived' || journey.mode === 'idle') {
+          stationTravel = 0;
+        } else if (moving) {
+          stationTravel += move;
+        }
         let pz = 400;
         if (journey.mode === 'waiting' || journey.mode === 'boarding' ||
-            journey.phase === 'dwell' || journey.mode === 'arrived' ||
-            journey.mode === 'idle') {
+            journey.phase === 'dwell' || journey.phase === 'departing' ||
+            journey.mode === 'arrived' || journey.mode === 'idle') {
           pz = 0;
         } else if (journey.mode === 'running' || journey.mode === 'paused') {
           const sp = journey.segmentProgress;
-          if (sp < 0.14) pz = (sp / 0.14) ** 2 * 120;
-          else if (sp > 0.84) pz = -120 * (1 - (sp - 0.84) / 0.16) ** 2;
+          if (sp > 0.84) pz = -160 * (1 - (sp - 0.84) / 0.16) ** 2;
+          else pz = stationTravel;
         }
+        stationPz = pz;
+        const hypWorld = isHyperloop() || journey.env === 'hyperloop';
         platform.position.set(0, 0, pz);
         platform.rotation.y = 0;
-        platform.visible = Math.abs(pz) < 260;
+        platform.visible = !hypWorld && Math.abs(pz) < 260;
         platformOpen.visible = true;
         platformUnder.visible = false;
+        hyperloopStation.position.set(0, 0, pz);
+        hyperloopStation.visible = hypWorld && Math.abs(pz) < 260;
       }
     }
 
@@ -4342,7 +4522,7 @@ export function createScene(canvas) {
       carMeshes.forEach((cm, car) => {
         let t;
         if (alignmentActive && alignment && journey.mode !== 'waiting') {
-          const carChainage = centreChainage + (car === 0 ? offM : -offM);
+          const carChainage = centreChainage + (car === 0 ? offM : -offM - (trainModelKey === 'hsr' ? 348 : 0));
           const cur = sampleWorld(chainageM);
           // Extrapolate past termini: clamping compressed the
           // front car into the rear car at terminal stations
@@ -4356,7 +4536,7 @@ export function createScene(canvas) {
             rotY: Math.atan2(-tgt.hx, -tgt.hz) -
               Math.atan2(-cur.hx, -cur.hz) };
         } else {
-          t = { x: 0, y: 0, z: car === 0 ? -carCentreZ : carCentreZ, rotY: 0 };
+          t = { x: 0, y: 0, z: car === 0 ? -carCentreZ : carCentreZ + (trainModelKey === 'hsr' ? 174.3 : 0), rotY: 0 };
         }
         carTransforms[car] = t;
         cm.group.position.set(t.x, t.y, t.z);
@@ -4367,7 +4547,7 @@ export function createScene(canvas) {
       oppCarMeshes.forEach((cm, car) => {
         let t = { x: 0, z: car === 0 ? -carCentreZ : carCentreZ, rotY: 0 };
         if (alignmentActive && alignment && oppChainageM != null) {
-          const carChainage = oppChainageM + (car === 0 ? -offM : offM);
+          const carChainage = oppChainageM + (car === 0 ? -offM : offM + (trainModelKey === 'hsr' ? 348 : 0));
           const cur = sampleWorld(oppChainageM);
           // Extrapolate past termini: clamping compressed the
           // front car into the rear car at terminal stations
@@ -4470,9 +4650,8 @@ export function createScene(canvas) {
     psdNeg.position.z = -doorEase * 1.02;
     psdOppPos.position.z = doorEase * 1.02;
     psdOppNeg.position.z = -doorEase * 1.02;
-    psdGroup.visible = alignmentActive
-      ? currentPlatformDist < 340
-      : platform.visible;
+    psdGroup.visible = (isHyperloop() || journey.env === 'hyperloop') ? false
+      : alignmentActive ? currentPlatformDist < 340 : platform.visible;
     if (alignmentActive && alignment && currentPlatformDist < 340) {
       const pmCur = platformMeshes.find(
         pm => pm.stationIndex === currentStationIndex);
@@ -4661,7 +4840,7 @@ export function createScene(canvas) {
     } else if (view === 'rear') {
       // Inside a tunnel bore the exterior cameras pull in close,
       // otherwise the bore wall hides the train entirely.
-      const R = tunnelFactor > 0.5 ? 13 : 38;
+      const R = tunnelFactor > 0.5 ? 9 : 38;
       camera.position.set(
         Math.sin(c.yaw) * R,
         tunnelFactor > 0.5 ? 3.6 : Math.max(7.5, 5.5 + c.pitch * 16),
@@ -4675,13 +4854,17 @@ export function createScene(canvas) {
         Math.cos(c.yaw) * R * 0.55 + 6);
       camera.lookAt(0, 0, -2);
     } else {
-      const R = tunnelFactor > 0.5 ? 10.5
+      const R = tunnelFactor > 0.5 ? 8.5
         : camera.aspect < 0.8 ? 24 : 20;
       camera.position.set(
         Math.cos(c.yaw) * Math.cos(c.pitch) * R,
-        tunnelFactor > 0.5 ? 4.2 : Math.max(7, Math.sin(c.pitch) * R + 2.5),
+        tunnelFactor > 0.5 ? 3.9 : Math.max(7, Math.sin(c.pitch) * R + 2.5),
         Math.sin(c.yaw) * Math.cos(c.pitch) * R
       );
+      if (tunnelFactor > 0.5) {
+        camera.position.x = Math.max(-4.1, Math.min(4.1, camera.position.x));
+        camera.position.y = Math.min(5.6, camera.position.y);
+      }
       camera.lookAt(0, 2.2, -2);
     }
 
@@ -4803,7 +4986,7 @@ export function createScene(canvas) {
     },
     getMotionInfo() {
       return { mode: journey.mode, phase: journey.phase,
-        velocityRatio: journey.velocityRatio, speed, worldOffset,
+        velocityRatio: journey.velocityRatio, speed, worldOffset, stationPz, stationTravel,
         speedKmh: journey.speedKmh || 0,
         maxSpeedKmh: journey.maxSpeedKmh || 0,
         speedPhase: journey.speedPhase || 'stopped',

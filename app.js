@@ -1,7 +1,7 @@
 // Next Focus - app logic: focus sessions (classic + real train), sound,
 // announcements, real-time MTR data, PWA install.
 import { createScene } from './scene.js?v=48';
-const BUILD = 'v57';
+const BUILD = 'v58';
 import { createAudio } from './audio.js?v=48';
 
 const L = window.NextFocusLogic;
@@ -918,8 +918,8 @@ function render() {
       etaText = '推算跟車 · 已專注 ' + elapsedMin + ' 分鐘 · 預計 ' +
         hkClock(est.endMs) + ' 到' + endStation.zh +
         (real.delayMin > 0 ? ' · 延誤約 ' + real.delayMin + ' 分鐘' : '') +
-        (L.isStaleData(real.lastPollOkMs, now)
-          ? ' · 資料可能過時（最後更新 ' + hkClock(real.lastPollOkMs) + '）' : '');
+        ((real.estimating || L.isStaleData(real.lastPollOkMs, now))
+          ? ' · 推算中（API 未更新，最後更新 ' + hkClock(real.lastPollOkMs) + '）' : ' · 位置為推算');
       sceneMode = state === 'disrupted' ? 'running' : state;
       if (est.phase === 'dwell' || est.phase === 'departing') {
         etaText = (departing ? '車門關閉 · 即將開車 · ' : '停站中 · ') +
@@ -1071,7 +1071,20 @@ function render() {
     paused: '臨時停車', waiting: '月台等候', disrupted: '班次受阻',
     arrived: '已到站', break: '到站轉車 · 休息中', breakDone: '休息完成'
   }[state];
-  const etaEl = $('timerEta'); if (etaEl) etaEl.textContent = etaText;
+  const etaEl = $('timerEta');
+  if (etaEl) {
+    let posText = '';
+    if (state === 'running' || state === 'paused' || state === 'disrupted') {
+      const mi = scene.getMotionInfo();
+      const fromSt = route.stations[Math.min(segFromIndex, route.stations.length - 1)];
+      const toSt = route.stations[Math.min(segToIndex, route.stations.length - 1)];
+      const segPct = Math.round(Math.max(0, Math.min(1, segProgress || 0)) * 100);
+      posText = ' · 推算位置 ' + fromSt.zh + '→' + toSt.zh + ' ' + segPct + '%' +
+        (mi.chainageM > 0 ? ' · 里程 ' + (mi.chainageM / 1000).toFixed(2) + ' km' : '') +
+        (sessionMode === 'real' && real && real.estimating ? '（推算中）' : '（推算）');
+    }
+    etaEl.textContent = etaText + posText;
+  }
   const speedEl = $('speedKmh');
   if (speedEl) {
     speedEl.hidden = !train.maxSpeedKmh;
@@ -2060,7 +2073,7 @@ async function pollRealInner() {
       if (delta) real.anchors[real.endIndex] += delta;
     }
     real.lastAnchorUpdateMs = Date.now();
-    real.pollErrors = 0;
+    real.pollErrors = 0; real.estimating = false;
     real.lastPollOkMs = Date.now();
     if (real.stale) {
       real.stale = false;
@@ -2078,8 +2091,9 @@ async function pollRealInner() {
       // 4 missed polls at the 15s cadence keeps the same ~60s
       // wall-clock grace as 2 missed polls did at 30s, so a train
       // briefly absent from downstream lists is not declared gone.
-      if (real.missedPolls >= 4 && state !== 'disrupted') {
-        enterDisruption('您所搭乘的列車已從官方預測中消失（可能因服務受阻或列車調度改變）。已累積的專注時間將保留，您可以轉乘下一班實際列車，或轉為經典計時完成本趟行程。');
+      if (real.missedPolls >= 4) {
+        real.estimating = true;
+        setMsg('realMsg', '官方預測暫未有此列車，暫以推算位置繼續行駛（推算中）。', 'error');
       }
     } else if (anyMatch) {
       real.missedPolls = 0;
@@ -2097,9 +2111,11 @@ async function pollRealInner() {
     const backoff = L.realPollDelayMs(real.pollErrors);
     setMsg('realMsg', '更新列車預測失敗（' + String(err && err.message || err) +
       '），將於 ' + Math.round(backoff / 1000) + ' 秒後重試；行程依上次預測繼續，不會假裝到站。', 'error');
-    if (real.pollErrors >= 3 && state === 'running') {
-      enterDisruption('連續多次無法更新列車預測。已累積的專注時間將保留，您可以轉乘下一班實際列車，或轉為經典計時完成本趟行程；系統仍將繼續嘗試追蹤列車。');
-    }
+    // API failure / not sent: keep running on the estimated
+    // position from the last anchors, clearly labelled 推算中.
+    // Never stop the journey or fake an arrival.
+    real.estimating = true;
+    setMsg('realMsg', 'API 未更新，暫以推算位置繼續行駛（推算中），恢復後自動重新同步。', 'error');
     render();
     scheduleRealPoll(backoff);
   }
