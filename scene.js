@@ -24,8 +24,8 @@ const SKY_KEYS = [
   [0, 0x14273f, 0x16293f, 0.38, 0.62],
   [5, 0x1a3049, 0x1e344c, 0.4, 0.65],
   [6.5, 0xf2b183, 0xe8c39a, 0.9, 0.65],
-  [8, 0x9fd3ee, 0xc4e2ef, 1.5, 0.85],
-  [16, 0x8fcbe8, 0xc9e4ee, 1.45, 0.85],
+  [8, 0x9fd3ee, 0xc4e2ef, 1.72, 0.6],
+  [16, 0x8fcbe8, 0xc9e4ee, 1.66, 0.6],
   [18, 0xf0a56e, 0xe9bd93, 0.85, 0.6],
   [19.5, 0x35496e, 0x384c6e, 0.45, 0.66],
   [21, 0x16283f, 0x182a40, 0.38, 0.62],
@@ -99,7 +99,7 @@ function flatMat(params) {
 // Merge many static boxes into ONE BufferGeometry with vertex colours.
 // Face shading is baked into vertex colours (top lightest, sides darker),
 // giving depth with no shadows and a single draw call per chunk/group.
-const FACE_SHADE = [0.84, 0.66, 1.14, 0.45, 0.94, 0.74]; // +x -x +y -y +z -z
+const FACE_SHADE = [0.78, 0.57, 1.18, 0.36, 0.9, 0.67]; // wider face separation: sun side vs shade side // +x -x +y -y +z -z
 function pushBox(list, w, h, d, x, y, z, color, rotY, rotX, rotZ) {
   list.push({ w, h, d, x, y, z, color, rotY: rotY || 0, rotX: rotX || 0, rotZ: rotZ || 0 });
 }
@@ -166,6 +166,8 @@ export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !window.matchMedia('(pointer: coarse)').matches, stencil: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = false; // flat-shaded style: no shadow pass
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.14;
 
   // ----- quality tiers: auto scales down if frame time stays high -----
   const QUALITY_TIERS = {
@@ -260,7 +262,7 @@ export function createScene(canvas) {
   const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x3d4a3a, 0.95);
   // Ambient floor so no model face renders pure black in daylight
   // (flipped/away-facing normals were reading as black patches).
-  scene.add(new THREE.AmbientLight(0xffffff, 0.32));
+  scene.add(new THREE.AmbientLight(0xdfe9f2, 0.13)); // low fill only; direction comes from sun+hemi
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff2dd, 1.4);
   sun.castShadow = false;
@@ -668,7 +670,7 @@ export function createScene(canvas) {
   // station each frame. Two variants: open-air (canopy) and underground
   // station box (tiled wall, ceiling, columns), chosen by section type.
   const platform = new THREE.Group();
-  const platformSignMat = new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide });
+  const platformSignMat = new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide, toneMapped: false });
   // Generic original exit pictogram + advertisement artwork (no logos).
   function canvasTexture(w, h, draw) {
     const cv = document.createElement('canvas');
@@ -706,7 +708,7 @@ export function createScene(canvas) {
       g.beginPath(); g.arc(x, [190, 140, 185, 110][i], 14, 0, Math.PI * 2); g.fill();
     });
     g.font = '700 52px "PingFang HK", sans-serif'; g.textAlign = 'left';
-    g.fillText('下一站，專注', 30, 70);
+    g.fillText('下一站：專注', 30, 70);
     g.font = '600 34px Arial, sans-serif'; g.fillStyle = '#cfe8f2';
     g.fillText('NEXT FOCUS', 32, 116);
   });
@@ -1025,6 +1027,43 @@ export function createScene(canvas) {
       m.visible = false; m.frustumCulled = false; m.renderOrder = 2;
       group.add(m);
       return m;
+    })();
+    // CR450BF carriage refinement overlay (original geometry):
+    // coved ceiling, light coves, luggage racks, window sill/header
+    // and aisle carpet. The decimated source interior read as
+    // stretched ceiling faces over crude seats; these manufactured
+    // edges give the eye real section breaks without touching the
+    // model doors, LED strip or seat geometry.
+    cm.refine = (() => {
+      const parts = [], lights = [];
+      pushBox(parts, 1.5, 0.07, 25.4, 0, 3.27, 0, 0xe9e6df);
+      [1, -1].forEach(side => {
+        pushBox(parts, 0.95, 0.06, 25.4, side * 1.04, 3.13, 0,
+          0xddd8cf, 0, 0, side * -0.3);
+        pushBox(parts, 0.1, 0.05, 25.4, side * 0.8, 3.22, 0, 0x8f8a80);
+        pushBox(lights, 0.2, 0.035, 25.0, side * 0.56, 3.22, 0, 0xfff3d8);
+        // luggage rack shelf + retaining lip + brackets
+        pushBox(parts, 0.64, 0.05, 24.6, side * 1.04, 2.76, 0, 0xcac4b8);
+        pushBox(parts, 0.05, 0.14, 24.6, side * 0.74, 2.83, 0, 0xa9a294);
+        for (let z = -11.4; z <= 11.5; z += 2.85) {
+          pushBox(parts, 0.55, 0.05, 0.07, side * 1.12, 2.62, z,
+            0x9b9587, 0, 0, side * 0.5);
+        }
+        // window sill and header trims frame the real openings
+        pushBox(parts, 0.09, 0.08, 25.4, side * 1.35, 1.5, 0, 0xd8d2c6);
+        pushBox(parts, 0.09, 0.1, 25.4, side * 1.35, 2.92, 0, 0xd8d2c6);
+      });
+      pushBox(parts, 0.66, 0.025, 25.4, 0, 1.015, 0, 0x4c443f);
+      const g = new THREE.Group();
+      const body = mergedMesh(parts, flatMat({ vertexColors: true,
+        side: THREE.DoubleSide, emissive: 0x2e2a24,
+        emissiveIntensity: 0.42 }));
+      const strip = mergedMesh(lights, flatMat({ vertexColors: true,
+        emissive: 0xffe9bb, emissiveIntensity: 0.95 }));
+      body.frustumCulled = strip.frustumCulled = false;
+      g.add(body); g.add(strip); g.visible = false;
+      group.add(g);
+      return g;
     })();
     cm.interior && (cm.interior.renderOrder = 1);
     cm.exterior.renderOrder = 1;
@@ -1383,9 +1422,12 @@ export function createScene(canvas) {
         // opaque, so no alpha cutout.
         [extMat, doorIntMat, doorExtMat, intMat].forEach(m => {
           m.alphaTest = 0;
-          m.emissiveIntensity = 0.38; m.needsUpdate = true;
+          m.emissiveIntensity = 0.3; m.needsUpdate = true;
         });
         extMat.side = THREE.DoubleSide;
+        intMat.side = THREE.DoubleSide;
+        intMat.flatShading = true;
+        intMat.emissiveIntensity = 0.34;
       }
       // Model glass batch with its own texture alpha, as in the mod.
       const glassMat = new THREE.MeshBasicMaterial({ map: tex,
@@ -2180,8 +2222,12 @@ export function createScene(canvas) {
       if (typeAt(Math.max(0, Math.min(alignment.lengthM, chainage))) === 'tunnel') return;
       const key = chunkOf(chainage);
       const hs = Math.min(24, Math.max(2.4, hM * 0.4));
-      const tone = 0.34 + ((Math.abs(Math.round(chainage + eastM * 0.1)) * 37) % 10) / 60;
-      grey.setRGB(tone, tone * 1.04, tone * 1.12);
+      const tone = 0.36 + hash01(chainage * 0.73 + eastM) * 0.2;
+      const kind = hash01(chainage * 1.91 + northM);
+      if (kind < 0.42) grey.setRGB(tone * 1.12, tone * 1.02, tone * 0.88);
+      else if (kind < 0.62) grey.setRGB(tone * 1.18, tone * 0.82, tone * 0.68);
+      else if (kind < 0.82) grey.setRGB(tone * 0.72, tone * 0.92, tone * 1.12);
+      else grey.setRGB(tone * 1.16, tone * 1.14, tone * 1.08);
       const [x, z] = toWorld(eastM, northM);
       const bw = Math.max(1.2, Math.min(8, wM * WORLD_SCALE));
       const bd2 = Math.max(1.2, Math.min(8, dM * WORLD_SCALE));
@@ -3237,7 +3283,7 @@ export function createScene(canvas) {
     const color = journey.color || '#53B7E8';
     const exitThisSide = (journey.platformSide || 'right') ===
       (sideIndex === 0 ? 'right' : 'left');
-    const exitZh = exitThisSide ? '請在此邊落車' : '請在另一邊落車';
+    const exitZh = exitThisSide ? '請在此側下車' : '請在另一側下車';
     const exitEn = exitThisSide ? 'Please exit this side'
       : 'Please exit on the other side';
     g.fillStyle = '#f4f7f9'; g.fillRect(0, 0, 1024, 256);
@@ -3497,7 +3543,7 @@ export function createScene(canvas) {
   carMeshes.forEach(cm => {
     [11.88, -11.88].forEach(z => {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.29),
-        new THREE.MeshBasicMaterial({ map: hsrLedTex,
+        new THREE.MeshBasicMaterial({ map: hsrLedTex, toneMapped: false,
           side: THREE.FrontSide }));
       mesh.position.set(0, 3.18, z);
       mesh.rotation.y = z > 0 ? Math.PI : 0;
@@ -3718,6 +3764,8 @@ export function createScene(canvas) {
       cm.front.visible = false; // model noses are real geometry now
       if (cm.floor) cm.floor.visible = loaded && trainModelKey !== 'hsr' &&
         (inside || view === 'platform');
+      if (cm.refine) cm.refine.visible = loaded &&
+        trainModelKey === 'hsr' && view === 'interior';
     });
     // LCD route map stays visible throughout the interior view
     // (including the boarding camera blend): hiding it during the
@@ -4418,7 +4466,8 @@ export function createScene(canvas) {
       // train types (nearest surface >= 0.35 units; the old
       // x=0.35/y=2.58 sat 0.16-0.33 from centre poles and rails,
       // inside the near plane's slicing range as the car moved).
-      const seatX = (seat.type === 'door' ? 0.45 : 0.55) *
+      const seatX = (trainModelKey === 'hsr' && seat.type !== 'door'
+        ? 0.92 : seat.type === 'door' ? 0.45 : 0.55) *
         (seat.side === 'left' ? -1 : 1);
       // Seat position in car-local coordinates. Doorways sit near
       // local z -10.0/-4.5/1.0/6.5/12.1 (car 0, mirrored on car 1),
@@ -4433,12 +4482,14 @@ export function createScene(canvas) {
       const localZ = trainModelInfo.loaded
         ? (seat.type === 'door'
           ? (seat.car === 'rear' ? -1.0 : 1.0)
-          : (seat.car === 'rear' ? -3.8 : 3.8))
+          : trainModelKey === 'hsr'
+            ? (seat.car === 'rear' ? -5.2 : 5.2)
+            : (seat.car === 'rear' ? -3.8 : 3.8))
         : (seat.car === 'front' ? -3.4 : seat.car === 'rear' ? 3.6 : 0.15);
       const cCos = Math.cos(ct.rotY), cSin = Math.sin(ct.rotY);
       camera.position.set(
         ct.x + (seatX + swayX) * cCos + localZ * cSin,
-        ct.y + (seat.type === 'door' ? 2.5 : 2.42) + bob,
+        ct.y + (seat.type === 'door' ? 2.5 : trainModelKey === 'hsr' ? 2.2 : 2.42) + bob,
         ct.z - (seatX + swayX) * cSin + localZ * cCos);
       const yawWithCar = c.yaw - ct.rotY;
       tmpDir.set(
@@ -4713,6 +4764,13 @@ export function createScene(canvas) {
       return viewMode;
     },
     resetView() { return resetView(); },
+    setCameraAngles(yawDeg, pitchDeg) {
+      const c = cam[effectiveView()];
+      c.yaw = c.tYaw = yawDeg * Math.PI / 180;
+      c.pitch = c.tPitch = pitchDeg * Math.PI / 180;
+      c.vYaw = 0; c.vPitch = 0;
+      return this.getCameraInfo();
+    },
     getCameraInfo() {
       const base = { seat: { ...seat },
         cameraPos: camera.position.toArray().map(v => Math.round(v * 100) / 100) };
