@@ -119,3 +119,6 @@ respective owners; this is an unofficial community model.
 ## Structures data (v57)
 
 Footbridge polygons near each line: Highways Department, via CSDI / DATA.GOV.HK (official open data). Road-crossing bridges, rail viaducts and tunnels: OpenStreetMap bridge/tunnel tags (ODbL), explicitly not official data. Announcements are TTS-only from v57; pre-generated Fish fragments are temporarily removed from the deployment.
+
+## 海风坂測試地圖（Xsaku）
+《海风坂 V7.11 · 雨夜踏切》場景由 Xsaku 製作，經作者授權用於 Next Focus 測試地圖，署名保留。該場景（haifeng/）不屬本項目 MIT 授權範圍，不隨 GitHub repo 分發。第三方素材 Poly Haven / ambientCG 為 CC0，Three.js / cannon-es / Lucide 授權檔隨場景保留。

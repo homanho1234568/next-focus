@@ -39,3 +39,6 @@ Thumbs.db
 # CR450BF model (CC BY-NC-SA, not MIT) — deploy only, never commit
 data/train-hsr.json
 data/train-hsr.webp
+
+# Xsaku haifeng scene (authorized for site test map, not MIT, deploy only)
+haifeng/

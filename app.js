@@ -1,7 +1,7 @@
 // Next Focus - app logic: focus sessions (classic + real train), sound,
 // announcements, real-time MTR data, PWA install.
 import { createScene } from './scene.js?v=48';
-const BUILD = 'v58';
+const BUILD = 'v59';
 import { createAudio } from './audio.js?v=48';
 
 const L = window.NextFocusLogic;
@@ -488,6 +488,14 @@ function buildRoutePicker() {
     btn.addEventListener('click', () => locked ? askUnlock(r) : selectRoute(r));
     picker.appendChild(btn);
   });
+  const testBtn = document.createElement('button');
+  testBtn.type = 'button';
+  testBtn.className = 'route-chip';
+  testBtn.innerHTML = '<span class="chip-line"><span class="chip-dot" style="background:#ffda87"></span>海风坂測試地圖</span>' +
+    '<span class="chip-route">雨夜踏切 · 場景作者 Xsaku（已授權）· 測試用途</span>';
+  testBtn.setAttribute('aria-label', '海风坂測試地圖，雨夜踏切，場景作者 Xsaku');
+  testBtn.addEventListener('click', () => { location.href = 'haifeng/'; });
+  picker.appendChild(testBtn);
 }
 
 function buildTrainPicker() {
