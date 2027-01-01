@@ -1,7 +1,7 @@
 // Next Focus - app logic: focus sessions (classic + real train), sound,
 // announcements, real-time MTR data, PWA install.
 import { createScene } from './scene.js?v=48';
-const BUILD = 'v60';
+const BUILD = 'v61';
 import { createAudio } from './audio.js?v=48';
 
 const L = window.NextFocusLogic;
@@ -585,11 +585,6 @@ $('boardStation').addEventListener('change', e => {
 
 function selectRoute(r) {
   route = r;
-  if (r.id === 'haifeng-test') {
-    train = L.TRAINS.find(t => t.id === 'haifeng') || train;
-    localStorage.setItem(TRAIN_KEY, train.id);
-    scene.setEnvironment(route.env, route.id, train.id);
-  }
   boardIndex = 0;
   localStorage.setItem(ROUTE_KEY, r.id);
   resetSession('idle');

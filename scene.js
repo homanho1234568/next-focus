@@ -1010,24 +1010,6 @@ export function createScene(canvas) {
     scene.add(hyperloopTunnel);
   }
   function isHyperloop() { return trainModelKey === 'hyperloop'; }
-  function isHaifeng() { return trainModelKey === 'haifeng'; }
-  // Haifengzaka scene vehicle (Xsaku, authorized): single railcar
-  // integrated into the focus flow. Boarding is automatic via the
-  // existing platform -> boarding -> seat journey; no manual walk.
-  const haifengGroup = new THREE.Group();
-  const haifengDoors = [];
-  {
-    [-0.62, 0.62].forEach(dz => {
-      const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.0, 1.18),
-        flatMat({ color: 0xe8e2d6, emissive: 0xffda87, emissiveIntensity: 0.12 }));
-      door.position.set(1.46, 1.95, dz);
-      door.userData.baseZ = dz; door.userData.slideDir = dz > 0 ? 1 : -1;
-      haifengGroup.add(door); haifengDoors.push(door);
-    });
-    haifengGroup.visible = false;
-    train.add(haifengGroup);
-  }
-
   // ----- adapted MTR mod train models (Minecraft Transit Railway, MIT) --
   // One merged textured mesh per train (2 cab cars, noses outward),
   // shared geometry between our train and the opposite train: 1 draw
@@ -1526,49 +1508,6 @@ export function createScene(canvas) {
   const FRONT_STRIPE = { r: 0xc8102e, m: 0xc8102e, a: 0xf7943e,
     hsr: 0xc8102e };
   async function loadTrainModel(trainId) {
-    if (trainId === 'haifeng') {
-      trainModelKey = 'haifeng';
-      try {
-        if (!trainModelCache.haifeng) {
-          const data = await fetch('data/train-haifeng.json').then(r => {
-            if (!r.ok) throw new Error('haifeng vehicle HTTP ' + r.status);
-            return r.json();
-          });
-          const g = data.geometry;
-          const posQ = decodeBase64(g.position, Int16Array);
-          const pos = new Float32Array(posQ.length);
-          for (let i = 0; i < posQ.length; i++) pos[i] = posQ[i] / 1000;
-          const norQ = decodeBase64(g.normal, Int8Array);
-          const nor = new Float32Array(norQ.length);
-          for (let i = 0; i < norQ.length; i++) nor[i] = norQ[i] / 127;
-          const colQ = decodeBase64(g.color, Uint8Array);
-          const col = new Float32Array(colQ.length);
-          for (let i = 0; i < colQ.length; i++) col[i] = colQ[i] / 255;
-          const geo = new THREE.BufferGeometry();
-          geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-          geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-          geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-          geo.setIndex(new THREE.BufferAttribute(
-            decodeBase64(g.index, Uint32Array), 1));
-          const mesh = new THREE.Mesh(geo, flatMat({
-            vertexColors: true, side: THREE.DoubleSide,
-            emissive: 0x2a241c, emissiveIntensity: 0.35 }));
-          mesh.frustumCulled = false;
-          trainModelCache.haifeng = { mesh, data };
-        }
-        if (trainModelKey !== 'haifeng') return;
-        if (!haifengGroup.children.includes(trainModelCache.haifeng.mesh))
-          haifengGroup.add(trainModelCache.haifeng.mesh);
-        trainModelInfo = { loaded: true, key: 'haifeng',
-          label: trainModelCache.haifeng.data.label,
-          triangles: trainModelCache.haifeng.data.triangleCount,
-          interior: true, doors: true, cars: 1 };
-      } catch (err) {
-        console.warn('Haifeng vehicle unavailable', err);
-        trainModelInfo = { loaded: false, key: 'haifeng', label: '', triangles: 0 };
-      }
-      shellState = ''; applyViewMode(); return;
-    }
     if (trainId === 'hyperloop' || String(trainId).startsWith('hyp')) {
       trainModelKey = 'hyperloop';
       trainModelInfo = { loaded: false, key: 'hyperloop',
@@ -4111,10 +4050,8 @@ export function createScene(canvas) {
     // (including the boarding camera blend): hiding it during the
     // transition read as the screen having disappeared.
     const lcdInside = view === 'interior';
-    haifengGroup.visible = isHaifeng();
-    oppTrain.visible = !isHaifeng();
     lcdMeshes.forEach(m => {
-      m.visible = diag.lcd && trainModelKey !== 'hsr' && !isHaifeng() && lcdInside;
+      m.visible = diag.lcd && trainModelKey !== 'hsr' && lcdInside;
     });
     timerMeshes.forEach(m => {
       m.visible = diag.lcd && trainModelKey !== 'hsr' && lcdInside;
@@ -4136,18 +4073,16 @@ export function createScene(canvas) {
     const loaded = trainModelInfo.loaded;
     shellState = '';
     updateShellVisibility();
-    lcdMeshes.forEach(m => { m.visible = diag.lcd && trainModelKey !== 'hsr' && !isHaifeng() && view === 'interior'; });
-    timerMeshes.forEach(m => { m.visible = diag.lcd && trainModelKey !== 'hsr' && !isHaifeng() && view === 'interior'; });
+    lcdMeshes.forEach(m => { m.visible = diag.lcd && trainModelKey !== 'hsr' && view === 'interior'; });
+    timerMeshes.forEach(m => { m.visible = diag.lcd && trainModelKey !== 'hsr' && view === 'interior'; });
     hsrFormation.visible = loaded && trainModelKey === 'hsr' && !inside;
     hsrOppFormation.visible = loaded && trainModelKey === 'hsr';
     hsrLedMeshes.forEach(m => { m.visible = trainModelKey === 'hsr' && view === 'interior'; });
     // Wheels poke through the carriage floor (radius 0.42 at y 0.42,
     // floor at 0.68): hide them from the interior camera.
-    wheelMesh.visible = !isHyperloop() && !isHaifeng() && view !== 'interior' && view !== 'cab';
-    fallbackTrain.visible = !loaded && !isHyperloop() && !isHaifeng() &&
+    wheelMesh.visible = !isHyperloop() && view !== 'interior' && view !== 'cab';
+    fallbackTrain.visible = !loaded && !isHyperloop() &&
       view !== 'interior' && view !== 'cab';
-    haifengGroup.visible = isHaifeng();
-    oppTrain.visible = !isHaifeng();
     hyperloopGroup.visible = isHyperloop() &&
       view !== 'interior' && view !== 'cab';
     hyperloopTube.visible = isHyperloop() || journey.env === 'hyperloop';
@@ -4156,8 +4091,8 @@ export function createScene(canvas) {
     straightTrack.visible = !alignmentActive && !tubeWorld;
     sleepers.visible = !alignmentActive && !tubeWorld;
     poleMesh.visible = !alignmentActive && !tubeWorld;
-    pantoMesh.visible = loaded && trainModelKey !== 'm' && trainModelKey !== 'hsr' && !isHyperloop() && !isHaifeng() && view !== 'interior' && view !== 'cab';
-    proceduralInterior.forEach(m => { m.visible = !loaded && !isHaifeng(); });
+    pantoMesh.visible = loaded && trainModelKey !== 'm' && trainModelKey !== 'hsr' && !isHyperloop() && view !== 'interior' && view !== 'cab';
+    proceduralInterior.forEach(m => { m.visible = !loaded; });
     // Procedural straps only for the fallback carriage; the model
     // carriage uses its own poles/straps exactly as authored.
     strapMesh.visible = !loaded && !isHaifeng();
@@ -4451,14 +4386,6 @@ export function createScene(canvas) {
       });
       oppTrain.visible = false;
     }
-    if (isHaifeng()) {
-      haifengDoors.forEach(door => {
-        door.position.z = door.userData.baseZ +
-          door.userData.slideDir * doorAmount * 1.15;
-      });
-      oppTrain.visible = false;
-    }
-
     // Platform sits on the alignment at the relevant station: the
     // boarding/dwell station, receding after departure, approaching
     // before arrival. Underground stations get the station-box variant.
