@@ -105,8 +105,10 @@ Dashboard 嘅 Worker `next-focus-auth` Settings → Variables and Secrets
 東鐵綫紅磡至九龍塘段（走線 380 米範圍）建築模型：「3D Visualisation Map」，
 地政總署，香港特別行政區政府，取自 3d.map.gov.hk 及空間數據共享平台
 （portal.csdi.gov.hk），經本項目修改。政府擁有該數據的知識產權。
-數據經離線預處理合併至現有 300 米分塊；載入失敗或低畫質時自動回退
-OpenStreetMap 建築。其餘路段仍使用 OpenStreetMap。
+數據經離線預處理合併至現有 300 米分塊，並分為兩級 LOD：列車 1 公里內
+使用精模，1 公里外使用強力抽減的粗模作遠景，兩者在 950–1050 米之間
+交叉淡化切換。載入失敗或低畫質時自動回退 OpenStreetMap 建築。
+其餘路段仍使用 OpenStreetMap。
 
 ## 音效、座位、月台與高架修正（2026-12-23）
 

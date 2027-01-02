@@ -171,10 +171,12 @@ export function createScene(canvas) {
 
   // ----- quality tiers: auto scales down if frame time stays high -----
   const QUALITY_TIERS = {
-    // Visible range audit: fog far 200 scene units, camera far 230,
-    // WORLD_SCALE 0.5 units/m => fog far ~400 m, camera far ~460 m.
-    // All tiers cover fog far + margin both directions so station
-    // footbridges / road bridges never pop in inside the fog.
+    // Visible range audit: base fog far 200 scene units (~400 m at
+    // WORLD_SCALE 0.5). In the gov3d pilot the fog/camera extend so
+    // coarse LOD buildings beyond 1 km read as skyline; base OSM
+    // chunks then stream to 900 m and bridges/platforms with them,
+    // while detail/glow stay near-only. All tiers cover the base
+    // fog far + margin so bridges never pop in inside the fog.
     high:   { dpr: 1.5,  fps: 60, osmAheadM: 520, osmBehindM: 480 },
     medium: { dpr: 1.0,  fps: 30, osmAheadM: 490, osmBehindM: 460 },
     low:    { dpr: 0.75, fps: 30, osmAheadM: 470, osmBehindM: 450 }
@@ -257,7 +259,7 @@ export function createScene(canvas) {
     return mesh;
   }
   const newTexParts = () => ({ pos: [], uv: [], idx: [] });
-  const camera = new THREE.PerspectiveCamera(46, 1, 0.2, 230);
+  const camera = new THREE.PerspectiveCamera(46, 1, 0.2, 1050);
 
   const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x3d4a3a, 0.95);
   // Ambient floor so no model face renders pure black in daylight
@@ -367,10 +369,10 @@ export function createScene(canvas) {
   groundCanvas.width = groundCanvas.height = 256;
   {
     const g = groundCanvas.getContext('2d');
-    g.fillStyle = '#55634e'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#7f8f74'; g.fillRect(0, 0, 256, 256);
     let seed = 7;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    const tones = ['#4c5a45', '#5d6b52', '#525f4a', '#606e55', '#48543f'];
+    const tones = ['#77866c', '#87957a', '#7d8c72', '#8d9a80', '#71806a'];
     for (let i = 0; i < 2600; i++) {
       g.fillStyle = tones[i % tones.length];
       g.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 5, 2 + rnd() * 5);
@@ -378,10 +380,10 @@ export function createScene(canvas) {
   }
   const groundTex = new THREE.CanvasTexture(groundCanvas);
   groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
-  groundTex.repeat.set(48, 66);
+  groundTex.repeat.set(210, 600);
   groundTex.colorSpace = THREE.SRGBColorSpace;
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(320, 440),
+    new THREE.PlaneGeometry(1400, 4000),
     flatMat({ map: groundTex })
   );
   ground.rotation.x = -Math.PI / 2;
@@ -1760,6 +1762,14 @@ export function createScene(canvas) {
   let osmRouteId = '';
   let alignment = null; // L.alignmentIndex result
   let osmChunks = []; // { mesh, centreM, halfM, instances }
+  // Gov3d LOD: fine tier within GOV_LOD_SWITCH_M of the train,
+  // coarse tier beyond, alpha-hash cross-fade across a band
+  // centred on the switch so there is no hard pop. Coarse chunks
+  // stream to GOV_COARSE_RANGE_M as skyline.
+  const GOV_LOD_SWITCH_M = 1000;
+  const GOV_LOD_FADE_M = 100; // fade band half-width around switch
+  const GOV_COARSE_RANGE_M = 1800;
+  let govLodActive = false;
   let platformMeshes = []; // curved station platforms along the spline
   let osmRouteLengthM = 1;
   let chainageM = 0;
@@ -1817,13 +1827,16 @@ export function createScene(canvas) {
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new Type(bytes.buffer);
   }
-  function govChunkMesh(chunk) {
+  function govChunkMesh(chunk, tierName) {
     try {
-      const posQ = decodeB64(chunk.positionsB64, Int16Array);
-      const norQ = decodeB64(chunk.normalsB64, Int8Array);
-      const colQ = decodeB64(chunk.colorsB64, Uint8Array);
-      const idx = decodeB64(chunk.indicesB64, Uint32Array);
-      const n = chunk.vertexCount;
+      const tier = chunk.lod ? chunk.lod[tierName] : chunk;
+      if (!tier) return null;
+      const posQ = decodeB64(tier.positionsB64, Int16Array);
+      const norQ = decodeB64(tier.normalsB64, Int8Array);
+      const colQ = decodeB64(tier.colorsB64, Uint8Array);
+      const idx = decodeB64(tier.indicesB64,
+        tier.indexType === 'uint16' ? Uint16Array : Uint32Array);
+      const n = tier.vertexCount;
       if (posQ.length !== n * 3 || norQ.length !== n * 3 || colQ.length !== n * 3) return null;
       const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
       const origin = chunk.origin || [0, 0, 0];
@@ -1833,8 +1846,16 @@ export function createScene(canvas) {
       geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
-      const mesh = new THREE.Mesh(geo, vcMat);
+      // Per-chunk material clone so the LOD cross-fade can drive
+      // opacity per chunk. alphaHash gives a screen-door fade with
+      // depth writing intact: no transparent sorting artefacts and
+      // no see-through buildings mid-switch.
+      const mat = vcMat.clone();
+      mat.alphaHash = true;
+      const mesh = new THREE.Mesh(geo, mat);
       mesh.frustumCulled = false;
+      mesh.userData.govTier = tierName;
+      mesh.userData.govTriangles = tier.triangleCount || 0;
       return mesh;
     } catch (err) { console.warn('gov3d chunk decode failed', err); return null; }
   }
@@ -2741,15 +2762,22 @@ export function createScene(canvas) {
       vertexColors: true, side: THREE.DoubleSide });
     const govByKey = new Map();
     if (govData && Array.isArray(govData.chunks)) govData.chunks.forEach(c => govByKey.set(c.key, c));
+    govLodActive = govByKey.size > 0;
     const allKeys = new Set([...chunkParts.keys(), ...detailParts.keys(),
       ...glowParts.keys(), ...bridgeParts.keys(), ...pilotParts.keys(), ...govByKey.keys()]);
     allKeys.forEach(key => {
       const mesh = mergedMesh(chunkParts.get(key) || [], vcMat);
       mesh.frustumCulled = false; // visibility governed by chunk streaming
       osmGroup.add(mesh);
-      let detailMesh = null, glowMesh = null, bridgeMesh = null, pilotMesh = null, govMesh = null;
+      let detailMesh = null, glowMesh = null, bridgeMesh = null, pilotMesh = null;
+      let govFineMesh = null, govCoarseMesh = null;
       if (pilotParts.has(key)) { pilotMesh = mergedMesh(pilotParts.get(key), vcMat); pilotMesh.frustumCulled = false; osmGroup.add(pilotMesh); }
-      if (govByKey.has(key)) { govMesh = govChunkMesh(govByKey.get(key)); if (govMesh) osmGroup.add(govMesh); }
+      if (govByKey.has(key)) {
+        govFineMesh = govChunkMesh(govByKey.get(key), 'fine');
+        govCoarseMesh = govChunkMesh(govByKey.get(key), 'coarse');
+        if (govFineMesh) osmGroup.add(govFineMesh);
+        if (govCoarseMesh) osmGroup.add(govCoarseMesh);
+      }
       if (bridgeParts.has(key)) {
         bridgeMesh = mergedMesh(bridgeParts.get(key), vcMat);
         bridgeMesh.frustumCulled = false;
@@ -2765,7 +2793,8 @@ export function createScene(canvas) {
         glowMesh.frustumCulled = false;
         osmGroup.add(glowMesh);
       }
-      osmChunks.push({ mesh, detailMesh, glowMesh, bridgeMesh, pilotMesh, govMesh,
+      osmChunks.push({ mesh, detailMesh, glowMesh, bridgeMesh, pilotMesh,
+        govFineMesh, govCoarseMesh,
         centreM: (key + 0.5) * CHUNK_M,
         halfM: CHUNK_M / 2, instances: chunkCounts.get(key) || 0 });
     });
@@ -3230,17 +3259,44 @@ export function createScene(canvas) {
   function updateOsmCulling(force) {
     const cullKey = qualityTier + '|' + skyState.night;
     if (!force && cullKey === lastCullKey &&
-        Math.abs(chainageM - lastCullChainage) < 40) return;
+        Math.abs(chainageM - lastCullChainage) < 25) return;
     lastCullChainage = chainageM;
     lastCullKey = cullKey;
     const tier = QUALITY_TIERS[qualityTier];
+    // In the gov pilot the extended fog reveals further, so base
+    // chunks (track, roads, OSM buildings) and bridges stream to
+    // 900 m; elsewhere the quality-tier window applies.
+    const baseAhead = govLodActive && qualityTier !== 'low'
+      ? Math.max(tier.osmAheadM, 900) : tier.osmAheadM;
+    const baseBehind = govLodActive && qualityTier !== 'low'
+      ? Math.max(tier.osmBehindM, 900) : tier.osmBehindM;
     osmChunks.forEach(c => {
       const inWindow =
-        c.centreM + c.halfM > chainageM - tier.osmBehindM &&
-        c.centreM - c.halfM < chainageM + tier.osmAheadM;
+        c.centreM + c.halfM > chainageM - baseBehind &&
+        c.centreM - c.halfM < chainageM + baseAhead;
       c.mesh.visible = inWindow;
-      const govOn = !!c.govMesh && qualityTier !== 'low';
-      if (c.govMesh) c.govMesh.visible = inWindow && govOn;
+      // Gov LOD by nearest-edge distance from the train: fine
+      // within 1 km, coarse beyond, alpha-hash cross-fade across
+      // 950-1050 m. Coarse streams to 1.8 km as skyline. Low
+      // quality keeps the OSM fallback layer instead.
+      const govOn = !!(c.govFineMesh || c.govCoarseMesh) &&
+        qualityTier !== 'low';
+      const edgeDistM = Math.max(0,
+        Math.abs(c.centreM - chainageM) - c.halfM);
+      const govInRange = govOn && edgeDistM <= GOV_COARSE_RANGE_M;
+      const fineW = govInRange
+        ? THREE.MathUtils.clamp(
+            (GOV_LOD_SWITCH_M + GOV_LOD_FADE_M / 2 - edgeDistM) /
+              GOV_LOD_FADE_M, 0, 1)
+        : 0;
+      if (c.govFineMesh) {
+        c.govFineMesh.visible = govInRange && fineW > 0;
+        c.govFineMesh.material.opacity = fineW;
+      }
+      if (c.govCoarseMesh) {
+        c.govCoarseMesh.visible = govInRange && fineW < 1;
+        c.govCoarseMesh.material.opacity = 1 - fineW;
+      }
       if (c.pilotMesh) c.pilotMesh.visible = inWindow && !govOn;
       // Detail/glow layers only near the train (perf): off on low
       // tier, lit windows/signals at night.
@@ -3249,12 +3305,11 @@ export function createScene(canvas) {
         c.centreM - c.halfM < chainageM + 480;
       if (c.detailMesh) c.detailMesh.visible = nearWindow;
       if (c.glowMesh) c.glowMesh.visible = nearWindow && skyState.night;
-      // Bridges: fog far (~400 m) + margin, BOTH directions, every
-      // tier incl. low — a bridge inside visible range is always
-      // generated/shown, never late pop-in. One merged mesh/chunk.
+      // Bridges: cover the visible window on every tier incl. low
+      // so a bridge never pops in late. One merged mesh/chunk.
       if (c.bridgeMesh) c.bridgeMesh.visible =
-        c.centreM + c.halfM > chainageM - 480 &&
-        c.centreM - c.halfM < chainageM + 480;
+        c.centreM + c.halfM > chainageM - baseBehind &&
+        c.centreM - c.halfM < chainageM + baseAhead;
     });
   }
   async function loadOsmScenery(routeId) {
@@ -4456,7 +4511,7 @@ export function createScene(canvas) {
         // typically 1 platform mesh, rarely 2).
         platformMeshes.forEach(pm => {
           const pmDist = Math.abs(pm.chainageM - chainageM);
-          pm.mesh.visible = pmDist < 480;
+          pm.mesh.visible = pmDist < (govLodActive ? 900 : 480);
           const showSigns = pm.stationIndex === stationIndex && dist < 340;
           pm.signs.forEach(sign => { sign.visible = showSigns; });
         });
@@ -4737,8 +4792,14 @@ export function createScene(canvas) {
         scene.fog.color.copy(skyState.fog).lerp(tunnelDark, tunnelFactor * 0.92);
         const fogMul = 1 - Math.min(0.75, weather.fog * 0.75 +
           weather.rain * 0.18);
-        scene.fog.near = (70 - tunnelFactor * 52) * fogMul;
-        scene.fog.far = (200 - tunnelFactor * 115) * fogMul;
+        // Gov pilot: fog extends so coarse LOD skyline beyond
+        // 1 km is visible but atmospherically softened; tunnel
+        // darkening still pulls it in.
+        const fogFarBase = govLodActive && alignmentActive ? 950 : 200;
+        const fogNearBase = govLodActive && alignmentActive ? 110 : 70;
+        scene.fog.near = (fogNearBase - tunnelFactor * 92) * fogMul;
+        scene.fog.far = (fogFarBase -
+          tunnelFactor * (fogFarBase - 85)) * fogMul;
       }
       sun.intensity = skyState.sun * (1 - tunnelFactor * 0.88);
       hemi.intensity = skyState.hemi * (1 - tunnelFactor * 0.28);
@@ -5156,7 +5217,17 @@ export function createScene(canvas) {
         reducedMotion };
     },
     getOsmInfo() {
-      return { active: osmActive, routeId: osmRouteId, govChunks: osmChunks.filter(c => c.govMesh).length, govVisible: osmChunks.filter(c => c.govMesh && c.govMesh.visible).length,
+      const govFine = osmChunks.filter(c => c.govFineMesh && c.govFineMesh.visible);
+      const govCoarse = osmChunks.filter(c => c.govCoarseMesh && c.govCoarseMesh.visible);
+      return { active: osmActive, routeId: osmRouteId,
+        govChunks: osmChunks.filter(c => c.govFineMesh).length,
+        govVisible: govFine.length + govCoarse.length,
+        govFineVisible: govFine.length,
+        govCoarseVisible: govCoarse.length,
+        govTrianglesVisible:
+          govFine.reduce((n, c) => n + c.govFineMesh.userData.govTriangles, 0) +
+          govCoarse.reduce((n, c) => n + c.govCoarseMesh.userData.govTriangles, 0),
+        govLodSwitchM: GOV_LOD_SWITCH_M,
         children: osmGroup.children.length, groupZ: osmGroup.position.z };
     },
     setRouteColor(color) {

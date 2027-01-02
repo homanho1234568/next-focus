@@ -15,7 +15,9 @@ Kowloon Tong 3955 plus 400 m beyond Kowloon Tong) is built with:
       --station "Mong Kok East:2196:22.3222575:114.172115" \
       --station "Kowloon Tong:3955:22.3372538:114.1759568" \
       --clearance-m 6.8 --station-clearance-m 16.6 \
-      --target-triangles 95000 --cell-m 1.6 --zip-dir .gov3d-cache \
+      --target-triangles 112000 --coarse-target-triangles 28000 \
+      --lod-switch-m 1000 --cell-m 1.2 --zip-dir .gov3d-cache \
+      --no-download --sheets <18 sheets from the v63 payload> \
       --out data/gov3d-eal-huh-kot.json
 
 (The disk-backed --zip-dir matters for large segments: 18 sheets
@@ -107,6 +109,20 @@ the alignment point at its chainage and the residual recorded in
 coordinateValidation.landmarks (station coordinates are centroids,
 so residuals of a few tens of metres are expected; a datum blunder
 would show up as roughly 300 m).
+
+LOD tiers: with --coarse-target-triangles the payload is
+formatVersion 2. Every chunk carries lod.fine (higher-fidelity
+decimation of the clustered source, --target-triangles) and
+lod.coarse (vertex clustering on a coarse --coarse-cell-m grid
+plus strong QEM decimation, --coarse-target-triangles; QEM alone
+cannot reach massing-box counts on complex models because most
+collapses are rejected by the link/flip checks, so the coarse
+grid does the heavy reduction first). The renderer shows
+fine within --lod-switch-m of the train and coarse beyond it,
+cross-fading across a band centred on the switch distance.
+Both tiers share the chunk origin so the switch does not shift
+geometry. Indices are Uint16 when the tier chunk fits, else
+Uint32 (indexType field per tier).
 
 Output: --out (default data/gov3d-eal-shatin-taiwai.json), chunked
 by 300 m of
@@ -1399,11 +1415,21 @@ def build(args):
                     scene_pos, colors, tris, args.cell_m, args.min_area)
                 if not len(tri):
                     continue
+                if args.coarse_target_triangles:
+                    c_pos, c_col, c_tri = cluster_vertices(
+                        scene_pos, colors, tris,
+                        args.coarse_cell_m, args.min_area * 4)
+                    if not len(c_tri):
+                        c_pos, c_col, c_tri = pos, col, tri
+                else:
+                    c_pos = c_col = c_tri = None
                 stats["clustered_triangles"] += len(tri)
                 base_y = -1.3 + elev_y
                 roof_y = base_y + (pos_enu[:, 2].max() - min_height) * 0.4
                 pending.append({
                     "pos": pos, "col": col, "tri": tri,
+                    "coarse_pos": c_pos, "coarse_col": c_col,
+                    "coarse_tri": c_tri,
                     "centre_distance": centre_distance,
                     "centre_chainage": centre_chainage,
                     "base_y": base_y, "roof_y": roof_y,
@@ -1440,108 +1466,122 @@ def build(args):
     if not pending:
         raise RuntimeError("No models kept for this segment")
 
-    # Simplify stage 2: QEM decimation. With --target-triangles,
-    # solve the global scale so the predicted total (per-model
-    # distance ratio x scale) lands just under target; decimation
-    # can fall slightly short of its per-model target when
-    # collapses are rejected, hence the 0.97 factor. In target
-    # mode small models are only exempt up to 24 triangles with a
-    # floor of 18 (instead of 48/36): a dense urban segment keeps
-    # thousands of models, and exempting every small one would
-    # consume the whole budget before large models are counted.
-    small_exempt = 24 if args.target_triangles else 48
-    tri_floor = 18 if args.target_triangles else 36
-
-    def model_target(model, scale):
-        n = len(model["tri"])
+    # Simplify stage 2: QEM decimation, two LOD tiers from the same
+    # clustered source. Fine keeps the v63-style floors (small
+    # models exempt to 24 triangles, floor 18); coarse uses much
+    # lower floors (exempt 8, floor 6) so thousands of distant
+    # models can collapse towards massing boxes inside the coarse
+    # budget. --target-triangles solves the fine scale;
+    # --coarse-target-triangles solves the coarse scale the same
+    # way (0.97 factor: decimation can fall slightly short of its
+    # per-model target when collapses are rejected).
+    def model_target(model, scale, small_exempt, tri_floor,
+                     tier_name="fine"):
+        n = len(model["coarse_tri"] if tier_name == "coarse"
+                else model["tri"])
         if n <= small_exempt:
             return n
         ratio = decimation_ratio(model["centre_distance"]) * scale
         return max(tri_floor, int(round(n * ratio)))
 
-    def predicted_triangles(scale):
-        return sum(model_target(model, scale) for model in pending)
-
-    if args.target_triangles:
-        goal = int(args.target_triangles * 0.97)
-        if predicted_triangles(1.0) <= goal:
-            decimate_scale = 1.0
+    def solve_scale(target, small_exempt, tri_floor, label):
+        def predicted(scale):
+            return sum(model_target(m, scale, small_exempt, tri_floor,
+                                    label)
+                       for m in pending)
+        if not target:
+            print("%s decimation scale %.3f predicted %d triangles"
+                  % (label, args.decimate_scale,
+                     predicted(args.decimate_scale)))
+            return args.decimate_scale
+        goal = int(target * 0.97)
+        if predicted(1.0) <= goal:
+            scale = 1.0
         else:
-            lo_s, hi_s = 0.01, 1.0
-            for _ in range(40):
+            lo_s, hi_s = 0.005, 1.0
+            for _ in range(44):
                 mid_s = (lo_s + hi_s) / 2
-                if predicted_triangles(mid_s) > goal:
+                if predicted(mid_s) > goal:
                     hi_s = mid_s
                 else:
                     lo_s = mid_s
-            decimate_scale = lo_s
-        print("target triangles %d: decimation scale %.3f predicted %d"
-              % (args.target_triangles, decimate_scale,
-                 predicted_triangles(decimate_scale)))
-        if predicted_triangles(decimate_scale) > args.target_triangles:
-            print("WARNING: per-model floors alone exceed the target; "
-                  "raise --target-triangles or --cell-m")
-    else:
-        decimate_scale = args.decimate_scale
-        print("decimation scale %.3f predicted %d triangles"
-              % (decimate_scale, predicted_triangles(decimate_scale)))
+            scale = lo_s
+        print("%s target triangles %d: decimation scale %.3f "
+              "predicted %d" % (label, target, scale, predicted(scale)))
+        if predicted(scale) > target:
+            print("WARNING: %s per-model floors alone exceed the "
+                  "target; raise the target or --cell-m" % label)
+        return scale
 
-    chunks = {}  # key -> dict of lists
+    fine_exempt = 24 if args.target_triangles else 48
+    fine_floor = 18 if args.target_triangles else 36
+    fine_scale = solve_scale(args.target_triangles, fine_exempt,
+                             fine_floor, "fine")
+    coarse_target = args.coarse_target_triangles
+    coarse_scale = (solve_scale(coarse_target, 8, 6, "coarse")
+                    if coarse_target else None)
+
+    tiers = [("fine", fine_scale, fine_exempt, fine_floor)]
+    if coarse_target:
+        tiers.append(("coarse", coarse_scale, 8, 6))
+    # chunks[key][tier] -> bucket
+    chunks = {}
     for model in pending:
-        pos, col, tri = model["pos"], model["col"], model["tri"]
-        target = model_target(model, decimate_scale)
-        pos, col, tri = decimate(pos, col, tri, target)
-        if not len(tri):
-            continue
-        # QEM points can extrapolate slightly past the model
-        # base/roof; clamp y to the model's own height range.
-        pos[:, 1] = np.clip(pos[:, 1], model["base_y"] - 0.02,
-                            model["roof_y"] + 0.02)
-        pos, nor, col, tri = split_normals(pos, col, tri)
-        if not len(tri):
-            continue
         chunk_key = int(math.floor(
             max(chainage_min, min(chainage_max - 1e-6,
                                   model["centre_chainage"])) / CHUNK_M))
-        bucket = chunks.setdefault(
-            chunk_key, {"pos": [], "nor": [], "col": [],
-                        "tri": [], "models": 0})
-        offset = sum(len(p) for p in bucket["pos"])
-        bucket["pos"].append(pos)
-        bucket["nor"].append(nor)
-        bucket["col"].append(col)
-        bucket["tri"].append(tri + offset)
-        bucket["models"] += 1
+        for tier_name, scale, exempt, floor in tiers:
+            target = model_target(model, scale, exempt, floor,
+                                  tier_name)
+            src = ((model["coarse_pos"], model["coarse_col"],
+                    model["coarse_tri"]) if tier_name == "coarse"
+                   else (model["pos"], model["col"], model["tri"]))
+            pos, col, tri = decimate(src[0], src[1], src[2], target)
+            if not len(tri):
+                continue
+            pos = np.array(pos, dtype=np.float64, copy=True)
+            # QEM points can extrapolate slightly past the model
+            # base/roof; clamp y to the model's own height range.
+            pos[:, 1] = np.clip(pos[:, 1], model["base_y"] - 0.02,
+                                model["roof_y"] + 0.02)
+            pos, nor, col, tri = split_normals(pos, col, tri)
+            if not len(tri):
+                continue
+            bucket = chunks.setdefault(chunk_key, {}).setdefault(
+                tier_name, {"pos": [], "nor": [], "col": [],
+                            "tri": [], "models": 0})
+            offset = sum(len(p) for p in bucket["pos"])
+            bucket["pos"].append(pos)
+            bucket["nor"].append(nor)
+            bucket["col"].append(col)
+            bucket["tri"].append(tri + offset)
+            bucket["models"] += 1
     pending = []
 
-    out_chunks = []
-    total_vertices = total_triangles = 0
-    for key in sorted(chunks):
-        bucket = chunks[key]
+    def encode_tier(bucket, origin):
         pos = np.vstack(bucket["pos"])
         nor = np.vstack(bucket["nor"])
         col = np.vstack(bucket["col"])
         tri = np.vstack(bucket["tri"])
-        origin = [round(float((pos[:, 0].min() + pos[:, 0].max()) / 2), 2),
-                  0.0,
-                  round(float((pos[:, 2].min() + pos[:, 2].max()) / 2), 2)]
         quantized = np.round((pos - np.array(origin)) * 100)
         if np.abs(quantized).max() > 32767:
             raise RuntimeError(
-                "Chunk %d positions exceed Int16 range at x100 "
-                "(max %.0f); split the chunk" % (key,
-                                                 np.abs(quantized).max()))
+                "Chunk positions exceed Int16 range at x100 "
+                "(max %.0f); split the chunk"
+                % np.abs(quantized).max())
         positions = quantized.astype("<i2")
         normals = np.clip(np.round(nor * 127), -127, 127).astype(np.int8)
         colors = np.clip(np.round(col * 255), 0, 255).astype(np.uint8)
-        indices = tri.reshape(-1).astype("<u4")
-        out_chunks.append({
-            "key": key,
-            "centreM": int(key * CHUNK_M + CHUNK_M / 2),
-            "halfM": 150,
-            "origin": origin,
+        if len(pos) < 65536:
+            indices = tri.reshape(-1).astype("<u2")
+            index_type = "uint16"
+        else:
+            indices = tri.reshape(-1).astype("<u4")
+            index_type = "uint32"
+        return {
             "vertexCount": int(len(pos)),
             "triangleCount": int(len(tri)),
+            "indexType": index_type,
             "positionsB64": base64.b64encode(
                 positions.tobytes()).decode("ascii"),
             "normalsB64": base64.b64encode(
@@ -1550,21 +1590,66 @@ def build(args):
                 colors.tobytes()).decode("ascii"),
             "indicesB64": base64.b64encode(
                 indices.tobytes()).decode("ascii"),
-        })
-        total_vertices += len(pos)
-        total_triangles += len(tri)
-        print("chunk %d centreM=%d models=%d vertices=%d triangles=%d "
-              "origin=%s" % (key, out_chunks[-1]["centreM"],
-                             bucket["models"], len(pos), len(tri), origin))
+        }, len(pos), len(tri)
+
+    out_chunks = []
+    tier_totals = {name: [0, 0] for name, _s, _e, _f in tiers}
+    for key in sorted(chunks):
+        # Shared origin from the fine tier so both tiers quantize
+        # against the same reference and the LOD switch cannot
+        # shift buildings sideways.
+        fine_bucket = chunks[key].get("fine") or \
+            next(iter(chunks[key].values()))
+        fine_pos = np.vstack(fine_bucket["pos"])
+        origin = [round(float((fine_pos[:, 0].min()
+                               + fine_pos[:, 0].max()) / 2), 2),
+                  0.0,
+                  round(float((fine_pos[:, 2].min()
+                               + fine_pos[:, 2].max()) / 2), 2)]
+        chunk_out = {
+            "key": key,
+            "centreM": int(key * CHUNK_M + CHUNK_M / 2),
+            "halfM": 150,
+            "origin": origin,
+        }
+        if coarse_target:
+            chunk_out["lod"] = {}
+        for tier_name, _scale, _e, _f in tiers:
+            bucket = chunks[key].get(tier_name)
+            if not bucket:
+                continue
+            encoded, nv, nt = encode_tier(bucket, origin)
+            tier_totals[tier_name][0] += nv
+            tier_totals[tier_name][1] += nt
+            if coarse_target:
+                chunk_out["lod"][tier_name] = encoded
+            else:
+                chunk_out.update(encoded)
+            print("chunk %d %s centreM=%d models=%d vertices=%d "
+                  "triangles=%d origin=%s"
+                  % (key, tier_name, chunk_out["centreM"],
+                     bucket["models"], nv, nt, origin))
+        out_chunks.append(chunk_out)
+    total_vertices, total_triangles = tier_totals["fine"]
 
     payload = {
-        "formatVersion": 1,
+        "formatVersion": 2 if coarse_target else 1,
         "source": SOURCE,
         "attribution": ATTRIBUTION,
         "sheets": sheets,
         "revisionDate": revision_date,
         "sheetRevisionDates": sheet_revisions,
         "chainageRange": [int(chainage_min), int(chainage_max)],
+        "lod": ({
+            "switchDistanceM": int(args.lod_switch_m),
+            "fine": {"vertices": tier_totals["fine"][0],
+                     "triangles": tier_totals["fine"][1],
+                     "targetTriangles": args.target_triangles,
+                     "cellM": args.cell_m},
+            "coarse": {"vertices": tier_totals["coarse"][0],
+                       "triangles": tier_totals["coarse"][1],
+                       "targetTriangles": coarse_target},
+        } if coarse_target else None),
         "corridorM": int(corridor_m),
         "quantization": {
             "positions": "Int16LE base64; sceneUnits = chunk.origin + "
@@ -1572,7 +1657,8 @@ def build(args):
                          "y=-1.3+elevY+(heightM-modelMinHeightM)*0.4",
             "normals": "Int8 base64; value/127",
             "colors": "Uint8 base64 RGB",
-            "indices": "Uint32LE base64",
+            "indices": "Uint16LE or Uint32LE base64 per tier "
+                       "indexType",
         },
         "coordinateValidation": {
             "method": "EPSG:2326 inverse Transverse Mercator "
@@ -1621,9 +1707,14 @@ def build(args):
                                 stats["raw_triangles"],
                                 stats["clustered_triangles"]))
     print("excluded examples: %s" % ", ".join(excluded_examples))
-    print("models=%d vertices=%d triangles=%d chunks=%d"
+    print("models=%d fine vertices=%d triangles=%d chunks=%d"
           % (stats["models"], total_vertices, total_triangles,
              len(out_chunks)))
+    if coarse_target:
+        print("coarse vertices=%d triangles=%d (%.1f%% of fine)"
+              % (tier_totals["coarse"][0], tier_totals["coarse"][1],
+                 100.0 * tier_totals["coarse"][1]
+                 / max(1, total_triangles)))
     print("wrote %s (%.2f MB)" % (out_path, len(text) / 1e6))
     verify_output(out_path)
     return payload
@@ -1632,49 +1723,61 @@ def build(args):
 def verify_output(path):
     """Decode the written file and check counts, ranges and winding."""
     payload = json.loads(Path(path).read_text())
-    assert payload["formatVersion"] == 1
-    total_v = total_t = 0
+    assert payload["formatVersion"] in (1, 2)
+    tier_totals = {}
     winding_ok = winding_total = degenerate_total = 0
     y_min, y_max = float("inf"), float("-inf")
     for chunk in payload["chunks"]:
-        pos = np.frombuffer(base64.b64decode(chunk["positionsB64"]),
-                            dtype="<i2").reshape(-1, 3).astype(np.float64)
-        nor = np.frombuffer(base64.b64decode(chunk["normalsB64"]),
-                            dtype=np.int8).reshape(-1, 3).astype(np.float64)
-        col = np.frombuffer(base64.b64decode(chunk["colorsB64"]),
-                            dtype=np.uint8).reshape(-1, 3)
-        idx = np.frombuffer(base64.b64decode(chunk["indicesB64"]),
-                            dtype="<u4").reshape(-1, 3)
-        assert len(pos) == chunk["vertexCount"] == len(nor) == len(col)
-        assert len(idx) == chunk["triangleCount"]
-        assert idx.min() >= 0 and idx.max() < len(pos)
-        # Encoded normals stay unit length within Int8 quantization.
-        normal_len = np.linalg.norm(nor, axis=1)
-        assert normal_len.min() > 100 and normal_len.max() < 145, \
-            (normal_len.min(), normal_len.max())
-        scene = pos / 100.0 + np.array(chunk["origin"])
-        y_min = min(y_min, scene[:, 1].min())
-        y_max = max(y_max, scene[:, 1].max())
-        a, b, c = scene[idx[:, 0]], scene[idx[:, 1]], scene[idx[:, 2]]
-        face_n = np.cross(b - a, c - a)
-        vert_n = nor[idx[:, 0]] + nor[idx[:, 1]] + nor[idx[:, 2]]
-        dots = np.einsum("ij,ij->i", face_n, vert_n)
-        winding_ok += int((dots > 0).sum())
-        winding_total += len(idx)
-        degenerate_total += int(
-            (np.linalg.norm(face_n, axis=1) == 0).sum())
-        total_v += len(pos)
-        total_t += len(idx)
-    assert total_v == payload["stats"]["vertices"]
-    assert total_t == payload["stats"]["triangles"]
+        tier_items = (chunk["lod"].items()
+                      if payload["formatVersion"] == 2
+                      else [("fine", chunk)])
+        for tier_name, tier in tier_items:
+            pos = np.frombuffer(base64.b64decode(tier["positionsB64"]),
+                                dtype="<i2").reshape(-1, 3).astype(np.float64)
+            nor = np.frombuffer(base64.b64decode(tier["normalsB64"]),
+                                dtype=np.int8).reshape(-1, 3).astype(np.float64)
+            col = np.frombuffer(base64.b64decode(tier["colorsB64"]),
+                                dtype=np.uint8).reshape(-1, 3)
+            idx_dtype = "<u2" if tier.get("indexType") == "uint16" else "<u4"
+            idx = np.frombuffer(base64.b64decode(tier["indicesB64"]),
+                                dtype=idx_dtype).reshape(-1, 3)
+            assert len(pos) == tier["vertexCount"] == len(nor) == len(col)
+            assert len(idx) == tier["triangleCount"]
+            assert idx.min() >= 0 and idx.max() < len(pos)
+            normal_len = np.linalg.norm(nor, axis=1)
+            assert normal_len.min() > 100 and normal_len.max() < 145, \
+                (normal_len.min(), normal_len.max())
+            scene = pos / 100.0 + np.array(chunk["origin"])
+            y_min = min(y_min, scene[:, 1].min())
+            y_max = max(y_max, scene[:, 1].max())
+            a, b, c = scene[idx[:, 0]], scene[idx[:, 1]], scene[idx[:, 2]]
+            face_n = np.cross(b - a, c - a)
+            vert_n = nor[idx[:, 0]] + nor[idx[:, 1]] + nor[idx[:, 2]]
+            dots = np.einsum("ij,ij->i", face_n, vert_n)
+            winding_ok += int((dots > 0).sum())
+            winding_total += len(idx)
+            degenerate_total += int(
+                (np.linalg.norm(face_n, axis=1) == 0).sum())
+            totals = tier_totals.setdefault(tier_name, [0, 0])
+            totals[0] += len(pos)
+            totals[1] += len(idx)
+    assert tier_totals["fine"][0] == payload["stats"]["vertices"]
+    assert tier_totals["fine"][1] == payload["stats"]["triangles"]
+    if payload["formatVersion"] == 2:
+        for tier_name in ("fine", "coarse"):
+            assert tier_totals[tier_name][0] == \
+                payload["lod"][tier_name]["vertices"]
+            assert tier_totals[tier_name][1] == \
+                payload["lod"][tier_name]["triangles"]
+        assert tier_totals["coarse"][1] < tier_totals["fine"][1] * 0.5
     assert winding_ok > 0.9 * winding_total, \
         (winding_ok, winding_total)
-    print("verify: vertices=%d triangles=%d y range %.2f..%.2f "
+    print("verify: tiers=%s y range %.2f..%.2f "
           "winding/normal agreement %.1f%% degenerate=%d"
-          % (total_v, total_t, y_min, y_max,
+          % ({k: tuple(v) for k, v in tier_totals.items()},
+             y_min, y_max,
              100.0 * winding_ok / max(1, winding_total),
              degenerate_total))
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -1722,6 +1825,17 @@ def main():
                         help="solve the decimation scale to land "
                              "near this total triangle count "
                              "(overrides --decimate-scale)")
+    parser.add_argument("--coarse-target-triangles", type=int,
+                        default=0,
+                        help="also emit a strongly decimated coarse "
+                             "LOD tier near this total triangle "
+                             "count (formatVersion 2)")
+    parser.add_argument("--coarse-cell-m", type=float, default=5.0,
+                        help="vertex clustering cell for the coarse "
+                             "LOD tier source")
+    parser.add_argument("--lod-switch-m", type=float, default=1000,
+                        help="train distance where the renderer "
+                             "switches fine to coarse")
     parser.add_argument("--min-area", type=float, default=0.01,
                         help="drop triangles below this area "
                              "(scene units^2)")
