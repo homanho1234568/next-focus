@@ -939,3 +939,96 @@ main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 @media (max-width:560px){.hero{padding:40px 4px 32px}.panel{margin:32px 4px 0;padding:4px}.how-grid{gap:24px}}
 
 .focus-speed{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--line);white-space:nowrap}
+
+/* ---- v65 focus-overlay layout fixes ------------------------------
+   Root causes in v64: the attribution pill wrapped to three lines
+   over the test badge; route-strip English names were wider than
+   the stop spacing; the focus bar grew leftwards over the camera
+   circles. Each overlay now reserves its own space. */
+/* Attribution: one small truncated line; test badge sits below it. */
+.osm-credit {
+  top: 12px; right: 14px; font-size: 9px; line-height: 1.5;
+  padding: 3px 9px; border-radius: 999px;
+  max-width: min(36vw, 320px); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; text-align: left;
+}
+.screen-focus .test-badge { top: 40px; right: 14px; }
+/* Route strip: wider card, English names wrap inside the stop
+   spacing instead of overlapping neighbours. */
+.pids-mtr { width: min(52vw, 470px); }
+.pm-strip { height: 70px; }
+.pm-stop { width: 56px; }
+.pm-zh { font-size: 13px; }
+.pm-en {
+  display: block; width: 54px; font-size: 9px; line-height: 1.1;
+  overflow-wrap: break-word;
+}
+/* Bottom bar: camera circles own the left, focus bar starts after
+   them and shrinks its text instead of sliding underneath. */
+.screen-focus .cam-row { left: 14px; bottom: 14px; }
+.focus-bar {
+  left: 404px; right: 14px; bottom: 14px;
+  justify-content: flex-end; min-width: 0;
+}
+.focus-timer { flex: none; }
+.focus-state {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+.focus-eta { min-width: 0; }
+.focus-btn { flex: none; padding: 8px 12px; }
+.screen-focus .announce-bar { bottom: 86px; max-width: min(46vw, 560px); }
+.screen-focus .no-pause-note,
+.screen-focus .disrupt-box,
+.screen-focus .ticket { bottom: 86px; }
+@media (max-width: 1100px) {
+  .focus-eta { display: none; }
+}
+@media (max-width: 900px) {
+  .cam-btn { width: 48px; height: 48px; }
+  .cam-btn span { font-size: 10px; }
+  .cam-reset { width: 42px; height: 42px; }
+  .screen-focus .cam-row { gap: 6px; }
+  .focus-bar { left: 334px; }
+  .focus-state { max-width: 84px; }
+  .focus-btn { font-size: 12.5px; padding: 8px 10px; }
+  .osm-credit { max-width: 40vw; }
+}
+@media (max-width: 700px) {
+  /* Narrow landscape: focus bar moves to its own row above the
+     camera circles; state/eta already shown by PIDS + announce. */
+  .focus-bar { left: auto; bottom: 76px; max-width: calc(100vw - 28px); }
+  .focus-state { display: none; }
+  /* Narrow landscape: announce duplicates PIDS, hide it; credit
+     moves above the focus bar so it cannot cover the route card. */
+  .screen-focus .announce-bar { display: none; }
+  .osm-credit { top: auto; bottom: 78px; left: 14px; right: auto; max-width: 34vw; }
+  .screen-focus .no-pause-note,
+  .screen-focus .disrupt-box,
+  .screen-focus .ticket { bottom: 140px; }
+  .pids-mtr { width: min(76vw, 470px); padding: 8px 12px 7px; }
+  .pm-strip { height: 72px; margin-top: 7px; }
+  .pm-stop { width: 54px; }
+  .pm-en { width: 52px; font-size: 8.5px; }
+  .pm-zh { font-size: 12px; }
+  .pm-exit { font-size: 13px; padding: 3px 11px; }
+  .pm-line { font-size: 13px; }
+  .pm-next { font-size: 12px; }
+}
+
+/* v65 film grain: subtle, above canvas, below UI panels. */
+.stage { position: relative; }
+.film-grain {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  opacity: 0.05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain-shift 0.9s steps(3) infinite;
+}
+@keyframes grain-shift {
+  0% { background-position: 0 0; }
+  33% { background-position: 42px 18px; }
+  66% { background-position: -28px 54px; }
+  100% { background-position: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-grain { animation: none; }
+}

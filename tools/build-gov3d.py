@@ -15,18 +15,23 @@ Kowloon Tong 3955 plus 400 m beyond Kowloon Tong) is built with:
       --station "Mong Kok East:2196:22.3222575:114.172115" \
       --station "Kowloon Tong:3955:22.3372538:114.1759568" \
       --clearance-m 6.8 --station-clearance-m 16.6 \
-      --target-triangles 112000 --coarse-target-triangles 28000 \
-      --lod-switch-m 1000 --cell-m 1.2 --zip-dir .gov3d-cache \
+      --corridor-m 560 \
+      --target-triangles 190000 --coarse-target-triangles 60000 \
+      --lod-switch-m 1000 --cell-m 0.9 --coarse-cell-m 3.5 \
+      --zip-dir .gov3d-cache \
       --no-download --sheets <18 sheets from the v63 payload> \
       --out data/gov3d-eal-huh-kot.json
 
 (The disk-backed --zip-dir matters for large segments: 18 sheets
 total about 890 MB, more than the /tmp tmpfs holds, so the default
 cache deletes processed zips and a rerun re-downloads them. The
-.gov3d-cache directory is gitignored; never commit the zips. The
-1.6 m clustering cell is the dense-urban setting: at 0.9 m this
-segment clusters to about 1.35M triangles, while 1.6 m plus the
-distance-based QEM budget reaches the same final count faster.)
+.gov3d-cache directory is gitignored; never commit the zips.
+v65 quality pass: the v64 settings (380 m corridor, 1.2 m cell,
+112k/28k targets, 18-triangle floor) read as sparse melted blocks
+in the top view, so the corridor widens to 560 m for skyline
+context, clustering tightens to 0.9 m, budgets rise to 190k/60k
+and per-model floors rise so small buildings keep their shape.
+The 1 km fine/coarse LOD switch is unchanged.)
 
 Sheets: --sheets takes an explicit comma-separated list. When it is
 omitted and the chainage range/corridor are the defaults, the
@@ -60,12 +65,23 @@ kx = 111320*cos(lat0), ky = 110540, matching tools/build-osm.mjs.
 
 Scene mapping (same conventions as scene.js WORLD_SCALE and the OSM
 building layer): x = eastM*0.5, z = -northM*0.5,
-y = -1.3 + elevY + (heightM - modelMinHeightM)*0.4, where elevY is
+y = -1.3 + elevY + (heightM - modelMinHeightM)*0.5, where elevY is
 the smoothed alignment elevation offset from logic.js at the model
 centroid chainage. Per-model minimum height is used as the base so
 hillside/podium models sit on the flat scene ground exactly like the
 existing OSM boxes instead of floating at their absolute HKPD height;
-relative roof height above the model base is preserved.
+relative roof height above the model base is preserved. The
+vertical scale matches the horizontal 0.5 units/m (v64 used 0.4,
+which squashed every building 20% against its own footprint).
+Clearance is enforced twice: footprint bbox before loading, and
+per-vertex after decimation (QEM points can move outside the
+bbox); a model with any vertex inside the clearance of either
+track centreline is dropped whole. Vertex colours carry a
+per-model procedural facade tint (seeded by model ID, roof faces
+darker); the renderer adds window grids in a shader. This is a
+procedural facade, not photographic texture: the official
+individualised (textured) sheets are ~2 GB each vs ~40 MB
+non-textured, too large to ship in the PWA.
 
 Filtering: a model is kept when its footprint bounding box comes
 within the corridor (default 380 m) of the alignment and its
@@ -200,6 +216,8 @@ DEFAULT_CLEARANCE_M = 5.2             # 2.6 scene units
 DEFAULT_CLEARANCE_STATION_M = 14.4    # 7.2 scene units
 DEFAULT_STATION_CLEARANCE_RANGE_M = 110.0
 CHUNK_M = 300.0
+POS_SCALE = 85  # Int16 quantization per scene unit (560 m corridor
+# chunks exceed Int16 at x100; 1/85 unit = 2.4 cm precision)
 LAT0, LON0 = 22.3050328, 114.1819828  # Hung Hom
 KX = 111320.0 * math.cos(math.radians(LAT0))
 KY = 110540.0
@@ -855,7 +873,7 @@ def cluster_vertices(pos, colors, tris, cell_m, min_area):
     Degenerate, duplicate and very small triangles are dropped.
     Returns (pos, colors, tris).
     """
-    cell = np.array([cell_m * 0.5, cell_m * 0.4, cell_m * 0.5])
+    cell = np.array([cell_m * 0.5, cell_m * 0.5, cell_m * 0.5])
     grid = np.floor(pos / cell).astype(np.int64)
     cbucket = np.clip((colors * 8).astype(np.int64), 0, 7)
     key = np.hstack([grid, cbucket])
@@ -1186,14 +1204,72 @@ def decimation_ratio(distance_m):
     alignment. Near-track models carry the visible detail; corridor
     edge models sit in fog (far plane about 400 m in scene.js)."""
     if distance_m < 80:
-        return 0.55
+        return 0.8
     if distance_m < 160:
-        return 0.45
+        return 0.66
     if distance_m < 240:
-        return 0.36
-    if distance_m < 320:
-        return 0.28
-    return 0.22
+        return 0.52
+    if distance_m < 380:
+        return 0.4
+    return 0.26
+
+
+
+# ------------------------------------------------- facade tint + clearance
+_FACADE_PALETTE = [
+    (0.84, 0.78, 0.69), (0.78, 0.80, 0.82), (0.86, 0.80, 0.74),
+    (0.74, 0.78, 0.84), (0.88, 0.84, 0.76), (0.80, 0.72, 0.64),
+    (0.76, 0.82, 0.76), (0.84, 0.74, 0.70), (0.79, 0.79, 0.77),
+    (0.72, 0.76, 0.80),
+]
+
+
+def facade_colors(model, nor):
+    """Per-model procedural facade tint encoded as vertex colours.
+
+    The non-textured source is uniform 0.8 grey (white models).
+    Wall colour is seeded by model ID so neighbouring buildings
+    differ; tall blocks trend glass blue-grey; roof faces are
+    darker warm grey; infrastructure is plain concrete. The
+    renderer shader adds the window grid on top.
+    """
+    seed = int(hashlib.md5(model["model_id"].encode()).hexdigest()[:8], 16)
+    wall = np.array(_FACADE_PALETTE[seed % len(_FACADE_PALETTE)])
+    jitter = 0.94 + (seed >> 8) % 13 / 100.0  # 0.94..1.06
+    wall = np.clip(wall * jitter, 0, 1)
+    if model["kind"] == "INFRASTRUCTURE":
+        wall = np.array([0.72, 0.73, 0.74])
+    elif model["height_m"] > 70:
+        wall = wall * 0.35 + np.array([0.58, 0.70, 0.80]) * 0.65
+    elif model["height_m"] > 40:
+        wall = wall * 0.6 + np.array([0.66, 0.74, 0.82]) * 0.4
+    col = np.tile(wall, (len(nor), 1))
+    roof = nor[:, 1] > 0.55
+    col[roof] = np.array([0.42, 0.40, 0.38]) * jitter
+    under = nor[:, 1] < -0.55
+    col[under] = np.array([0.30, 0.30, 0.30])
+    return col
+
+
+def min_vertex_clearance_m(pos, own_segs, opp_segs, cum, centre_chainage):
+    """Min distance (metres) from any vertex to either track
+    centreline. Segments are sliced to a chainage window around
+    the model; the window is far wider than any model extent."""
+    import bisect
+    xy = np.column_stack([pos[:, 0] * 2.0, -pos[:, 2] * 2.0])
+    lo = max(0, bisect.bisect_left(cum, centre_chainage - 600) - 1)
+    hi = min(len(own_segs), bisect.bisect_right(cum, centre_chainage + 600))
+    best = float("inf")
+    for segs in (own_segs, opp_segs):
+        for i in range(lo, hi):
+            (ax, ay), (bx, by) = segs[i]
+            dx, dy = bx - ax, by - ay
+            len2 = dx * dx + dy * dy or 1.0
+            t = np.clip(((xy[:, 0] - ax) * dx + (xy[:, 1] - ay) * dy) / len2,
+                        0.0, 1.0)
+            d = np.hypot(xy[:, 0] - (ax + dx * t), xy[:, 1] - (ay + dy * t))
+            best = min(best, float(d.min()))
+    return best
 
 
 # ---------------------------------------------------------------- build
@@ -1296,7 +1372,8 @@ def build(args):
     seen_models = set()
     pending = []  # clustered models awaiting decimation
     stats = {"models": 0, "raw_triangles": 0, "candidates": 0,
-             "excluded_clearance": 0, "duplicates": 0, "sheets_read": 0,
+             "excluded_clearance": 0, "excluded_vertex_clearance": 0,
+             "duplicates": 0, "sheets_read": 0,
              "clustered_triangles": 0,
              "min_clearance_m": None, "min_station_clearance_m": None}
     processed_zips = []
@@ -1400,7 +1477,7 @@ def build(args):
                 elev_y = alignment.elev_y(centre_chainage)
                 scene_pos = np.column_stack([
                     east_m * 0.5,
-                    -1.3 + elev_y + (pos_enu[:, 2] - min_height) * 0.4,
+                    -1.3 + elev_y + (pos_enu[:, 2] - min_height) * 0.5,
                     -north_m * 0.5,
                 ])
                 # Simplify stage 1: 0.9 m vertex clustering. QEM
@@ -1410,7 +1487,7 @@ def build(args):
                 # true clustered total. Source normals are not
                 # carried through; split_normals recomputes them from
                 # final face geometry in scene axes (which also
-                # handles the anisotropic 0.5/0.4 scale correctly).
+                # handles the uniform 0.5 scale correctly).
                 pos, col, tri = cluster_vertices(
                     scene_pos, colors, tris, args.cell_m, args.min_area)
                 if not len(tri):
@@ -1425,8 +1502,11 @@ def build(args):
                     c_pos = c_col = c_tri = None
                 stats["clustered_triangles"] += len(tri)
                 base_y = -1.3 + elev_y
-                roof_y = base_y + (pos_enu[:, 2].max() - min_height) * 0.4
+                roof_y = base_y + (pos_enu[:, 2].max() - min_height) * 0.5
                 pending.append({
+                    "model_id": model_id,
+                    "kind": gltf_name.split("/")[0],
+                    "height_m": float(pos_enu[:, 2].max() - min_height),
                     "pos": pos, "col": col, "tri": tri,
                     "coarse_pos": c_pos, "coarse_col": c_col,
                     "coarse_tri": c_tri,
@@ -1467,10 +1547,11 @@ def build(args):
         raise RuntimeError("No models kept for this segment")
 
     # Simplify stage 2: QEM decimation, two LOD tiers from the same
-    # clustered source. Fine keeps the v63-style floors (small
-    # models exempt to 24 triangles, floor 18); coarse uses much
-    # lower floors (exempt 8, floor 6) so thousands of distant
-    # models can collapse towards massing boxes inside the coarse
+    # clustered source. Fine floors (small models exempt to 36
+    # triangles, floor 30) keep small buildings from melting into
+    # blobs; coarse uses lower floors (exempt 12, floor 10) so
+    # thousands of distant models can collapse towards massing
+    # boxes inside the coarse
     # budget. --target-triangles solves the fine scale;
     # --coarse-target-triangles solves the coarse scale the same
     # way (0.97 factor: decimation can fall slightly short of its
@@ -1513,20 +1594,22 @@ def build(args):
                   "target; raise the target or --cell-m" % label)
         return scale
 
-    fine_exempt = 24 if args.target_triangles else 48
-    fine_floor = 18 if args.target_triangles else 36
+    fine_exempt = 36 if args.target_triangles else 48
+    fine_floor = 30 if args.target_triangles else 36
     fine_scale = solve_scale(args.target_triangles, fine_exempt,
                              fine_floor, "fine")
     coarse_target = args.coarse_target_triangles
-    coarse_scale = (solve_scale(coarse_target, 8, 6, "coarse")
+    coarse_scale = (solve_scale(coarse_target, 12, 10, "coarse")
                     if coarse_target else None)
 
     tiers = [("fine", fine_scale, fine_exempt, fine_floor)]
     if coarse_target:
-        tiers.append(("coarse", coarse_scale, 8, 6))
+        tiers.append(("coarse", coarse_scale, 12, 10))
     # chunks[key][tier] -> bucket
     chunks = {}
-    for model in pending:
+    for model_idx, model in enumerate(pending):
+        if model_idx % 1000 == 0:
+            print("decimate %d/%d" % (model_idx, len(pending)), flush=True)
         chunk_key = int(math.floor(
             max(chainage_min, min(chainage_max - 1e-6,
                                   model["centre_chainage"])) / CHUNK_M))
@@ -1547,6 +1630,19 @@ def build(args):
             pos, nor, col, tri = split_normals(pos, col, tri)
             if not len(tri):
                 continue
+            # Per-vertex clearance: QEM/clustering can move vertices
+            # outside the footprint bbox that passed the first check.
+            # Any vertex inside the clearance of either centreline
+            # drops the whole model, so no building can sit on the
+            # track in the shipped payload.
+            threshold = (args.station_clearance_m
+                         if model["near_station"] else args.clearance_m)
+            if min_vertex_clearance_m(
+                    pos, own_segs, alignment.opp_segs, alignment.cum,
+                    model["centre_chainage"]) < threshold:
+                stats["excluded_vertex_clearance"] += 1
+                continue
+            col = facade_colors(model, nor)
             bucket = chunks.setdefault(chunk_key, {}).setdefault(
                 tier_name, {"pos": [], "nor": [], "col": [],
                             "tri": [], "models": 0})
@@ -1563,12 +1659,12 @@ def build(args):
         nor = np.vstack(bucket["nor"])
         col = np.vstack(bucket["col"])
         tri = np.vstack(bucket["tri"])
-        quantized = np.round((pos - np.array(origin)) * 100)
+        quantized = np.round((pos - np.array(origin)) * POS_SCALE)
         if np.abs(quantized).max() > 32767:
             raise RuntimeError(
-                "Chunk positions exceed Int16 range at x100 "
+                "Chunk positions exceed Int16 range at x%d "
                 "(max %.0f); split the chunk"
-                % np.abs(quantized).max())
+                % (POS_SCALE, np.abs(quantized).max()))
         positions = quantized.astype("<i2")
         normals = np.clip(np.round(nor * 127), -127, 127).astype(np.int8)
         colors = np.clip(np.round(col * 255), 0, 255).astype(np.uint8)
@@ -1611,6 +1707,7 @@ def build(args):
             "centreM": int(key * CHUNK_M + CHUNK_M / 2),
             "halfM": 150,
             "origin": origin,
+            "posScale": POS_SCALE,
         }
         if coarse_target:
             chunk_out["lod"] = {}
@@ -1653,8 +1750,9 @@ def build(args):
         "corridorM": int(corridor_m),
         "quantization": {
             "positions": "Int16LE base64; sceneUnits = chunk.origin + "
-                         "value/100; x=eastM*0.5, z=-northM*0.5, "
-                         "y=-1.3+elevY+(heightM-modelMinHeightM)*0.4",
+                         "value/chunk.posScale; x=eastM*0.5, "
+                         "z=-northM*0.5, "
+                         "y=-1.3+elevY+(heightM-modelMinHeightM)*0.5",
             "normals": "Int8 base64; value/127",
             "colors": "Uint8 base64 RGB",
             "indices": "Uint16LE or Uint32LE base64 per tier "
@@ -1679,6 +1777,7 @@ def build(args):
             "vertices": total_vertices,
             "candidates": stats["candidates"],
             "excludedClearance": stats["excluded_clearance"],
+            "excludedVertexClearance": stats["excluded_vertex_clearance"],
             "rawTriangles": stats["raw_triangles"],
             "clusteredTriangles": stats["clustered_triangles"],
             "clearanceM": args.clearance_m,
@@ -1700,9 +1799,11 @@ def build(args):
     out_path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
     out_path.write_text(text)
-    print("candidates=%d excluded_clearance=%d duplicates=%d "
+    print("candidates=%d excluded_clearance=%d "
+          "excluded_vertex_clearance=%d duplicates=%d "
           "raw_triangles=%d clustered_triangles=%d" % (stats["candidates"],
                                 stats["excluded_clearance"],
+                                stats["excluded_vertex_clearance"],
                                 stats["duplicates"],
                                 stats["raw_triangles"],
                                 stats["clustered_triangles"]))
@@ -1716,11 +1817,11 @@ def build(args):
                  100.0 * tier_totals["coarse"][1]
                  / max(1, total_triangles)))
     print("wrote %s (%.2f MB)" % (out_path, len(text) / 1e6))
-    verify_output(out_path)
+    verify_output(out_path, alignment, own_segs, args.clearance_m)
     return payload
 
 
-def verify_output(path):
+def verify_output(path, alignment=None, own_segs=None, clearance_m=0):
     """Decode the written file and check counts, ranges and winding."""
     payload = json.loads(Path(path).read_text())
     assert payload["formatVersion"] in (1, 2)
@@ -1747,7 +1848,14 @@ def verify_output(path):
             normal_len = np.linalg.norm(nor, axis=1)
             assert normal_len.min() > 100 and normal_len.max() < 145, \
                 (normal_len.min(), normal_len.max())
-            scene = pos / 100.0 + np.array(chunk["origin"])
+            scene = pos / chunk.get("posScale", 100) + np.array(chunk["origin"])
+            if alignment is not None and clearance_m:
+                mc = min_vertex_clearance_m(
+                    scene, own_segs, alignment.opp_segs, alignment.cum,
+                    chunk["centreM"])
+                assert mc >= clearance_m - 0.1, \
+                    ("vertex clearance %.2f m in chunk %s %s"
+                     % (mc, chunk["key"], tier_name))
             y_min = min(y_min, scene[:, 1].min())
             y_max = max(y_max, scene[:, 1].max())
             a, b, c = scene[idx[:, 0]], scene[idx[:, 1]], scene[idx[:, 2]]

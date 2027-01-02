@@ -23,10 +23,10 @@ function hkHour() {
 const SKY_KEYS = [
   [0, 0x14273f, 0x16293f, 0.38, 0.62],
   [5, 0x1a3049, 0x1e344c, 0.4, 0.65],
-  [6.5, 0xf2b183, 0xe8c39a, 0.9, 0.65],
-  [8, 0x9fd3ee, 0xc4e2ef, 1.72, 0.6],
-  [16, 0x8fcbe8, 0xc9e4ee, 1.66, 0.6],
-  [18, 0xf0a56e, 0xe9bd93, 0.85, 0.6],
+  [6.5, 0xf2b183, 0xeec39c, 0.9, 0.65],
+  [8, 0x9fd3ee, 0xb7dcee, 1.72, 0.88],
+  [16, 0x8fcbe8, 0xb9dcea, 1.66, 0.88],
+  [18, 0xf0a56e, 0xecb98f, 0.85, 0.6],
   [19.5, 0x35496e, 0x384c6e, 0.45, 0.66],
   [21, 0x16283f, 0x182a40, 0.38, 0.62],
   [24, 0x14273f, 0x16293f, 0.38, 0.62]
@@ -91,10 +91,15 @@ function flatMat(params) {
   const keep = {};
   ['color','emissive','emissiveIntensity','emissiveMap','map','transparent','opacity',
    'side','flatShading','vertexColors','depthWrite','alphaTest',
-   'polygonOffset','polygonOffsetFactor','polygonOffsetUnits'].forEach(k => {
+   'polygonOffset','polygonOffsetFactor','polygonOffsetUnits',
+   'specular','shininess'].forEach(k => {
     if (params && params[k] !== undefined) keep[k] = params[k];
   });
-  return new THREE.MeshLambertMaterial(keep);
+  // Specular surfaces (train shell, gov facades) get Phong so sun
+  // glints shape the form; everything else stays cheap Lambert.
+  return (keep.specular !== undefined || keep.shininess !== undefined)
+    ? new THREE.MeshPhongMaterial(keep)
+    : new THREE.MeshLambertMaterial(keep);
 }
 // Merge many static boxes into ONE BufferGeometry with vertex colours.
 // Face shading is baked into vertex colours (top lightest, sides darker),
@@ -164,7 +169,8 @@ function mergedMesh(list, material) {
 
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !window.matchMedia('(pointer: coarse)').matches, stencil: false, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = false; // flat-shaded style: no shadow pass
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.14;
@@ -212,6 +218,13 @@ export function createScene(canvas) {
   const stationMat = new THREE.MeshLambertMaterial({
     side: THREE.DoubleSide, alphaTest: 0.5, emissive: 0x2a2a2a,
     emissiveIntensity: 0.35 });
+  // Blender-baked procedural facade atlas (tools/blender-facade-bake.py):
+  // 4x4 window-bay variants, alpha = window mask. Not photographic.
+  const govFacadeTex = new THREE.TextureLoader().load(
+    'data/facade-atlas.png', tex => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+    });
   new THREE.TextureLoader().load('data/station-atlas.webp', tex => {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.magFilter = THREE.LinearFilter; // Nearest texels shimmer/flicker while moving on phone GPUs
@@ -259,19 +272,25 @@ export function createScene(canvas) {
     return mesh;
   }
   const newTexParts = () => ({ pos: [], uv: [], idx: [] });
-  const camera = new THREE.PerspectiveCamera(46, 1, 0.2, 1050);
+  const camera = new THREE.PerspectiveCamera(46, 1, 0.2, 1600);
 
-  const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x3d4a3a, 0.95);
+  const hemi = new THREE.HemisphereLight(0xbfdcff, 0x5c6656, 0.95); // cold sky fill: shadows read blue
   // Ambient floor so no model face renders pure black in daylight
   // (flipped/away-facing normals were reading as black patches).
-  scene.add(new THREE.AmbientLight(0xdfe9f2, 0.13)); // low fill only; direction comes from sun+hemi
+  scene.add(new THREE.AmbientLight(0xcfe0f2, 0.13)); // low fill only; direction comes from sun+hemi
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff2dd, 1.4);
-  sun.castShadow = false;
+  // Directional sun shadow, train-sized frustum (buildings use
+  // baked facade AO instead of casting: perf budget). Low tier
+  // disables the pass in applyQualityTier.
+  sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -40; sun.shadow.camera.right = 40;
-  sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40;
-  sun.shadow.camera.far = 220;
+  sun.shadow.camera.left = -42; sun.shadow.camera.right = 42;
+  sun.shadow.camera.top = 42; sun.shadow.camera.bottom = -42;
+  sun.shadow.camera.near = 10;
+  sun.shadow.camera.far = 240;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.03;
   scene.add(sun);
   scene.add(sun.target);
   // Rain streaks around the train (visible outside / through
@@ -293,7 +312,7 @@ export function createScene(canvas) {
   scene.add(rain);
 
   // Base sky state; the frame loop darkens it inside tunnel sections.
-  const skyState = { sky: new THREE.Color(0x9fd3ee), fog: new THREE.Color(0xc4e2ef),
+  const skyState = { sky: new THREE.Color(0x9fd3ee), fog: new THREE.Color(0xb7dcee),
     sun: 1.4, hemi: 0.8, night: false };
   // Real Hong Kong sun position (NOAA solar approximation,
   // lat 22.32 lon 114.17): elevation/azimuth drive sun light
@@ -366,28 +385,54 @@ export function createScene(canvas) {
   // ----- ground, straight fallback track (hidden once the real
   // alignment world is loaded; kept for the no-data fallback) -----
   const groundCanvas = document.createElement('canvas');
-  groundCanvas.width = groundCanvas.height = 256;
+  groundCanvas.width = groundCanvas.height = 512;
   {
+    // Pale urban ground: city-block tints separated by road bands,
+    // so open ground reads as streets/blocks instead of a dark
+    // green void and blends into the fog at the horizon.
     const g = groundCanvas.getContext('2d');
-    g.fillStyle = '#7f8f74'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#979d95'; g.fillRect(0, 0, 512, 512); // road base
     let seed = 7;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    const tones = ['#77866c', '#87957a', '#7d8c72', '#8d9a80', '#71806a'];
-    for (let i = 0; i < 2600; i++) {
-      g.fillStyle = tones[i % tones.length];
-      g.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 5, 2 + rnd() * 5);
+    const tones = ['#b0aca0', '#a8b09b', '#bab29f', '#a3ae97',
+      '#b3aa9c', '#abb39e', '#9cab8d', '#b6b0a2'];
+    const cell = 128, road = 22;
+    for (let ix = 0; ix < 4; ix++) for (let iy = 0; iy < 4; iy++) {
+      g.fillStyle = tones[Math.floor(rnd() * tones.length)];
+      g.fillRect(ix * cell + road / 2, iy * cell + road / 2,
+        cell - road, cell - road);
+      // Inner plot subdivisions + speckle for surface detail.
+      g.fillStyle = 'rgba(90,96,90,0.35)';
+      if (rnd() > 0.4) g.fillRect(ix * cell + cell / 2, iy * cell + road / 2, 3, cell - road);
+      if (rnd() > 0.4) g.fillRect(ix * cell + road / 2, iy * cell + cell / 2, cell - road, 3);
+      for (let i = 0; i < 130; i++) {
+        g.fillStyle = tones[Math.floor(rnd() * tones.length)];
+        g.fillRect(ix * cell + road / 2 + rnd() * (cell - road - 6),
+          iy * cell + road / 2 + rnd() * (cell - road - 6),
+          2 + rnd() * 5, 2 + rnd() * 5);
+      }
+    }
+    // Dashed centre lines along the road bands.
+    g.fillStyle = 'rgba(238,240,238,0.16)';
+    for (let i = 0; i < 4; i++) {
+      for (let d = 6; d < 512; d += 34) {
+        g.fillRect(i * cell - 2, d, 4, 16);
+        g.fillRect(d, i * cell - 2, 16, 4);
+      }
     }
   }
   const groundTex = new THREE.CanvasTexture(groundCanvas);
   groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
-  groundTex.repeat.set(210, 600);
+  groundTex.repeat.set(45, 90);
+  groundTex.anisotropy = 4;
   groundTex.colorSpace = THREE.SRGBColorSpace;
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(1400, 4000),
+    new THREE.PlaneGeometry(3600, 7200),
     flatMat({ map: groundTex })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.55;
+  ground.receiveShadow = true;
   scene.add(ground);
   const straightTrack = (() => {
     const parts = [];
@@ -851,6 +896,52 @@ export function createScene(canvas) {
   }
   layoutWheels();
   scene.add(train);
+  // Contact shadow: soft dark ellipse under the train so it sits
+  // on the track bed even where the sun shadow falls sideways.
+  const contactShadow = (() => {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 256;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(64, 128, 8, 64, 128, 126);
+    grad.addColorStop(0, 'rgba(8,14,22,0.55)');
+    grad.addColorStop(0.62, 'rgba(8,14,22,0.34)');
+    grad.addColorStop(1, 'rgba(8,14,22,0)');
+    g.fillStyle = grad;
+    g.save(); g.translate(64, 128); g.scale(0.34, 1);
+    g.translate(-64, -128); g.fillRect(-128, 0, 384, 256); g.restore();
+    const tex = new THREE.CanvasTexture(c);
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.5, 66),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true,
+        depthWrite: false }));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = -0.42;
+    mesh.renderOrder = 1;
+    scene.add(mesh);
+    return mesh;
+  })();
+  // Tail-light red glow band + headlight glow (additive sprites,
+  // stronger at night / in tunnel; subtle in daylight).
+  const lampGlow = (color, z, w, h) => {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 64;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(64, 32, 2, 64, 32, 62);
+    grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(0.35, 'rgba(255,255,255,0.38)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 64);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(c), color, transparent: true,
+      opacity: 0.3, depthWrite: false,
+      blending: THREE.AdditiveBlending }));
+    sp.scale.set(w, h, 1);
+    sp.position.set(0, 1.12, z);
+    train.add(sp);
+    return sp;
+  };
+  const tailGlow = lampGlow(0xff2a2a, 30.1, 4.6, 1.7);
+  const headGlow = lampGlow(0xfff0c8, -30.1, 4.2, 1.5);
 
   // ----- opposite-direction train on the far track (merged, 1 call) -----
   const oppTrain = new THREE.Group();
@@ -1598,13 +1689,13 @@ export function createScene(canvas) {
       // interior doors win against exterior doors. Combined with
       // the x-scale separation this kills coplanar z-fighting
       // (black flicker) even on low-precision depth buffers.
-      const extMat = flatMat({ map: tex, alphaTest: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.62,
+      const extMat = flatMat({ map: tex, alphaTest: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.34, specular: 0x9db4c6, shininess: 70,
         polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
       const doorIntMat = flatMat({ map: tex, alphaTest: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.62, side: THREE.DoubleSide,
         polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       // emissiveMap: door texture self-lit so exterior panels can
       // never render black whatever the normal/lighting does.
-      const doorExtMat = flatMat({ map: tex, alphaTest: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.6, side: THREE.DoubleSide,
+      const doorExtMat = flatMat({ map: tex, alphaTest: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.34, specular: 0x9db4c6, shininess: 70, side: THREE.DoubleSide,
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       // Interior batch is always full-bright in the mod (carriage
       // lights); emissive approximates that.
@@ -1671,6 +1762,10 @@ export function createScene(canvas) {
         cm.front.geometry = buildFrontDetails(car,
           data.carLength / 2 - 0.62, FRONT_STRIPE[key] || 0xc8102e);
         cm.front.material = vcBrightMat;
+        [cm.exterior, cm.front, cm.doorPosExt, cm.doorNegExt,
+         cm.doorPosExtL, cm.doorNegExtL].forEach(m => {
+          if (m) m.castShadow = true;
+        });
       });
       oppCarMeshes.forEach((cm, car) => {
         cm.exterior.geometry = geosByCar.exterior[car];
@@ -1709,6 +1804,7 @@ export function createScene(canvas) {
           data.carLength / 2 - 0.62, FRONT_STRIPE[key] || 0xc8102e);
         cm.front.material = vcBrightMat;
         cm.front.visible = false;
+        cm.exterior.castShadow = true;
         cm.glass.visible = false;
         if (cm.refine) cm.refine.visible = false;
         if (cm.floor) cm.floor.visible = false;
@@ -1840,7 +1936,7 @@ export function createScene(canvas) {
       if (posQ.length !== n * 3 || norQ.length !== n * 3 || colQ.length !== n * 3) return null;
       const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
       const origin = chunk.origin || [0, 0, 0];
-      for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) { const j = i * 3 + a; pos[j] = origin[a] + posQ[j] / 100; nor[j] = norQ[j] / 127; col[j] = colQ[j] / 255; }
+      for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) { const j = i * 3 + a; pos[j] = origin[a] + posQ[j] / (chunk.posScale || 100); nor[j] = norQ[j] / 127; col[j] = colQ[j] / 255; }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
@@ -1850,10 +1946,65 @@ export function createScene(canvas) {
       // opacity per chunk. alphaHash gives a screen-door fade with
       // depth writing intact: no transparent sorting artefacts and
       // no see-through buildings mid-switch.
-      const mat = vcMat.clone();
+      const mat = new THREE.MeshPhongMaterial({
+        vertexColors: true, side: THREE.DoubleSide,
+        specular: 0x33465a, shininess: 22 });
       mat.alphaHash = true;
+      // Procedural facade (not photographic texture): the official
+      // textured sheets are ~2 GB each, too large for the PWA, so
+      // the non-textured geometry gets a shader window grid in
+      // scene coordinates (0.5 units/m: 3 m floors, 2.6 m window
+      // pitch, 1.5 m wide windows), floor lines and wall-base AO.
+      // Per-building wall/roof tint arrives as vertex colours from
+      // tools/build-gov3d.py. Windows fade with distance so the
+      // coarse skyline does not shimmer.
+      mat.onBeforeCompile = shader => {
+        shader.uniforms.govFacade = { value: govFacadeTex };
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>',
+            '#include <common>\nvarying vec3 vGovPos;' +
+            '\nvarying vec3 vGovNor;\nvarying float vGovDist;')
+          .replace('#include <begin_vertex>',
+            '#include <begin_vertex>\nvGovPos = position;' +
+            '\nvGovNor = normal;')
+          .replace('#include <project_vertex>',
+            '#include <project_vertex>\nvGovDist = -mvPosition.z;');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>',
+            '#include <common>\nvarying vec3 vGovPos;' +
+            '\nvarying vec3 vGovNor;\nvarying float vGovDist;' +
+            '\nfloat govHash(vec2 c) { return fract(sin(dot(c,' +
+            ' vec2(127.1, 311.7))) * 43758.5453); }' +
+            '\nuniform sampler2D govFacade;')
+          .replace('#include <color_fragment>', `#include <color_fragment>
+          {
+            vec3 gn = normalize(vGovNor);
+            float wall = 1.0 - smoothstep(0.35, 0.6, abs(gn.y));
+            if (wall > 0.001) {
+              float u = abs(gn.x) > abs(gn.z) ? vGovPos.z : vGovPos.x;
+              float fy = fract(vGovPos.y / 1.5);
+              float fu = fract(u / 1.3);
+              vec2 cell = vec2(floor(u / 1.3), floor(vGovPos.y / 1.5));
+              vec2 variant = vec2(floor(govHash(cell) * 4.0),
+                floor(govHash(cell + 19.19) * 4.0));
+              vec4 atlas = texture2D(govFacade,
+                (variant + vec2(fu, fy)) / 4.0);
+              float winFade = 1.0 -
+                smoothstep(110.0, 210.0, vGovDist) * 0.75;
+              float floorLine = smoothstep(0.0, 0.05, fy) *
+                smoothstep(0.15, 0.05, fy);
+              diffuseColor.rgb *= 1.0 - wall * floorLine * 0.16;
+              diffuseColor.rgb = mix(diffuseColor.rgb, atlas.rgb,
+                wall * atlas.a * winFade);
+              float ao = smoothstep(1.4, -0.8, vGovPos.y);
+              diffuseColor.rgb *= 1.0 - wall * ao * 0.28;
+            }
+          }`);
+      };
+      mat.customProgramCacheKey = () => 'gov-facade-v65';
       const mesh = new THREE.Mesh(geo, mat);
       mesh.frustumCulled = false;
+      mesh.receiveShadow = true;
       mesh.userData.govTier = tierName;
       mesh.userData.govTriangles = tier.triangleCount || 0;
       return mesh;
@@ -2246,6 +2397,11 @@ export function createScene(canvas) {
           // Two thin horizontal cable lines at mid-height (reference).
           wallQuad(parts, a, b, lat, lat, 1.88, 1.95, 0x111417, sign);
           wallQuad(parts, a, b, lat, lat, 2.1, 2.17, 0x111417, sign);
+          // Reflected light band: pale glossy strip where tunnel
+          // lighting bounces off the lining (bright core + soft
+          // falloff band below it).
+          wallQuad(parts, a, b, lat, lat, 2.42, 2.52, 0x9fc2d4, sign);
+          wallQuad(parts, a, b, lat, lat, 2.18, 2.42, 0x4d6070, sign);
           // Cable tray + pipes low on the wall (detail).
           wallQuad(detail, a, b, lat, lat, 1.55, 1.63, 0x3d4349, sign);
           wallQuad(detail, a, b, lat, lat, 0.78, 0.92, 0x454c53, sign);
@@ -2489,7 +2645,7 @@ export function createScene(canvas) {
       const tone = 0.36 + hash01(chainage * 0.73 + eastM) * 0.2;
       const kind = hash01(chainage * 1.91 + northM);
       if (kind < 0.42) grey.setRGB(tone * 1.12, tone * 1.02, tone * 0.88);
-      else if (kind < 0.62) grey.setRGB(tone * 1.18, tone * 0.82, tone * 0.68);
+      else if (kind < 0.62) grey.setRGB(tone * 1.10, tone * 0.94, tone * 0.82);
       else if (kind < 0.82) grey.setRGB(tone * 0.72, tone * 0.92, tone * 1.12);
       else grey.setRGB(tone * 1.16, tone * 1.14, tone * 1.08);
       const [x, z] = toWorld(eastM, northM);
@@ -2768,6 +2924,7 @@ export function createScene(canvas) {
     allKeys.forEach(key => {
       const mesh = mergedMesh(chunkParts.get(key) || [], vcMat);
       mesh.frustumCulled = false; // visibility governed by chunk streaming
+      mesh.receiveShadow = true;
       osmGroup.add(mesh);
       let detailMesh = null, glowMesh = null, bridgeMesh = null, pilotMesh = null;
       let govFineMesh = null, govCoarseMesh = null;
@@ -4220,6 +4377,7 @@ export function createScene(canvas) {
 
   function applyQualityTier(tier) {
     qualityTier = tier;
+    sun.castShadow = tier !== 'low';
     const q = QUALITY_TIERS[tier];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr));
     resize();
@@ -4405,6 +4563,7 @@ export function createScene(canvas) {
         0,
         -(-currentSample.x * sin + currentSample.z * cos));
       ground.position.y = -0.55 + currentSample.elevY;
+      contactShadow.position.y = -0.42 + currentSample.elevY;
       updateOsmCulling(false);
     } else {
       worldOffset += move;
@@ -4795,13 +4954,16 @@ export function createScene(canvas) {
         // Gov pilot: fog extends so coarse LOD skyline beyond
         // 1 km is visible but atmospherically softened; tunnel
         // darkening still pulls it in.
-        const fogFarBase = govLodActive && alignmentActive ? 950 : 200;
-        const fogNearBase = govLodActive && alignmentActive ? 110 : 70;
+        const fogFarBase = govLodActive && alignmentActive ? 1150 : 210;
+        const fogNearBase = govLodActive && alignmentActive ? 170 : 70;
         scene.fog.near = (fogNearBase - tunnelFactor * 92) * fogMul;
         scene.fog.far = (fogFarBase -
           tunnelFactor * (fogFarBase - 85)) * fogMul;
       }
       sun.intensity = skyState.sun * (1 - tunnelFactor * 0.88);
+      const lampK = skyState.night || tunnelFactor > 0.4 ? 1 : 0.42;
+      tailGlow.material.opacity = 0.62 * lampK;
+      headGlow.material.opacity = 0.45 * lampK;
       hemi.intensity = skyState.hemi * (1 - tunnelFactor * 0.28);
     }
 
@@ -4950,9 +5112,9 @@ export function createScene(canvas) {
     } else if (view === 'top') {
       const R = tunnelFactor > 0.5 ? 10 : 34;
       camera.position.set(
-        Math.sin(c.yaw) * R * 0.55,
-        tunnelFactor > 0.5 ? 8.5 : 52,
-        Math.cos(c.yaw) * R * 0.55 + 6);
+        Math.sin(c.yaw) * R * 0.5,
+        tunnelFactor > 0.5 ? 8.5 : 46,
+        Math.cos(c.yaw) * R * 0.5 + 6);
       camera.lookAt(0, 0, -2);
     } else {
       const R = tunnelFactor > 0.5 ? 8.5
