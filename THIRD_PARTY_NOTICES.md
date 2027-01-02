@@ -92,6 +92,16 @@ Do not relicense these clips under MIT.
   dependency (`osm-pbf-parser`) is installed via npm and not vendored
   (`node_modules/` is gitignored).
 
+## Hong Kong Government 3D Visualisation Map (Hung Hom-Kowloon Tong pilot)
+
+Building models for the East Rail Hung Hom to Kowloon Tong pilot section are
+derived from "3D Visualisation Map", Lands Department, Government of the
+Hong Kong SAR, obtained from 3d.map.gov.hk and the Common Spatial Data
+Infrastructure Portal (portal.csdi.gov.hk), and changed by us. The
+Government owns the intellectual property rights in the data. The derived
+file `data/gov3d-eal-huh-kot.json` is not covered by this project's
+MIT licence.
+
 ## Lucian UX/UI Prompt (account sheet elements #402-#408)
 
 The local profile sheet UI elements (`account.css`, `account.js`, and the

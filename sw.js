@@ -1,5 +1,5 @@
 // Next Focus service worker: offline shell. Real-time data is never cached.
-const CACHE = 'next-focus-v61';
+const CACHE = 'next-focus-v63';
 const SHELL = [
   '.',
   'index.html',
@@ -15,6 +15,7 @@ const SHELL = [
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
   'data/osm-eal-huh-tap.json',
+  'data/gov3d-eal-huh-kot.json',
   'data/align-eal-huh-tap.json',
   'data/osm-tcl-tuc-hok.json',
   'data/align-tcl-tuc-hok.json',

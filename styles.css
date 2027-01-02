@@ -290,7 +290,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
   position: absolute; left: 50%; transform: translateX(-50%); bottom: 52px;
   max-width: 92%; background: rgba(7,24,43,0.82); color: #fff;
   font-size: 14px; font-weight: 700; text-align: center;
-  padding: 8px 16px; border-radius: 999px; pointer-events: none;
+  padding: 8px 16px; border-radius: 12px; pointer-events: none; max-width: min(46vw, 430px); text-align: right;
   border-left: 5px solid var(--line);
 }
 .mode-picker { display: flex; gap: 8px; margin-top: 16px; }
@@ -356,7 +356,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 .osm-credit {
   position: absolute; right: 14px; top: 12px; color: rgba(255,255,255,0.82);
   font-size: 10px; background: rgba(7,24,43,0.45); padding: 4px 8px;
-  border-radius: 999px; pointer-events: none;
+  border-radius: 12px; pointer-events: none; max-width: min(46vw, 430px); text-align: right;
 }
 
 /* ----- three-screen flow ----- */

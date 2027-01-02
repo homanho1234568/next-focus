@@ -29,7 +29,7 @@
 
   // ---------- auth + sync core ----------
   var accessToken = null;
-  var authUser = null; // {email, guest}
+  var authUser = null; // {email}
   var syncVersion = 0;
   var syncTimer = 0;
   var TEST_MODE = new URLSearchParams(location.search).has('test');
@@ -399,32 +399,22 @@
     var name = document.getElementById('acctMenuName');
     var sub = document.getElementById('acctMenuSub');
     var logoutBtn = document.getElementById('logoutBtn');
-    var guestBtn = document.getElementById('guestBtn');
     var changeForm = document.getElementById('changePwForm');
-    if (authUser && !authUser.guest) {
+    if (authUser) {
       if (name) name.textContent = authUser.displayName || authUser.email;
       if (sub) sub.textContent = '已登入 · 跨裝置同步';
       setAuthStatus('已登入：' + authUser.email + '。車票、解鎖、紀錄與設定將自動同步。');
       if (logoutBtn) logoutBtn.hidden = false;
-      if (guestBtn) guestBtn.hidden = true;
       if (changeForm) changeForm.hidden = false;
-    } else if (authUser && authUser.guest) {
-      if (name) name.textContent = '訪客';
-      if (sub) sub.textContent = '訪客模式 · 資料僅保留本機';
-      setAuthStatus('訪客模式：資料僅保留在此裝置，不會同步。註冊帳戶才可跨裝置同步。');
-      if (logoutBtn) logoutBtn.hidden = false;
-      if (guestBtn) guestBtn.hidden = true;
-      if (changeForm) changeForm.hidden = true;
     } else {
       if (name) name.textContent = '未登入';
       if (sub) sub.textContent = '登入後跨裝置同步';
       setAuthStatus('未登入。登入或註冊後，車票、解鎖、紀錄與設定將跨裝置同步。');
       if (logoutBtn) logoutBtn.hidden = true;
-      if (guestBtn) guestBtn.hidden = false;
       if (changeForm) changeForm.hidden = true;
     }
     var pkText = document.getElementById('passkeyBtnText');
-    if (pkText) pkText.textContent = (authUser && !authUser.guest) ?
+    if (pkText) pkText.textContent = authUser ?
       '加入 Passkey' : '使用 Passkey 登入';
     if (window.__acctChrome) window.__acctChrome(authUser);
     return authUser;
@@ -619,7 +609,7 @@
           b.classList.remove('is-busy'); b.removeAttribute('aria-busy');
           b.classList.add('is-ok');
           live.textContent = name + ' 登入未提供';
-          toast(provider ? name + ' 登入尚未設定（缺少 OAuth credentials），請用電子郵件、Passkey 或訪客登入。' : name + ' 登入未提供，請用電子郵件、Passkey 或訪客登入。');
+          toast(provider ? name + ' 登入尚未設定（缺少 OAuth credentials），請用電子郵件或 Passkey 登入。' : name + ' 登入未提供，請用電子郵件或 Passkey 登入。');
           setTimeout(function () {
             b.classList.remove('is-ok', 'is-pick');
             bs.forEach(function (o, k) {
@@ -668,10 +658,10 @@
         root.classList.remove('is-scan');
         b.removeAttribute('aria-busy');
       };
-      var work = (authUser && !authUser.guest) ?
+      var work = authUser ?
         registerPasskey(status) : loginPasskey(status);
       work.then(done, done);
-      live.textContent = (authUser && !authUser.guest) ?
+      live.textContent = authUser ?
         '加入 Passkey' : 'Passkey 登入';
     });
   })();
@@ -862,25 +852,10 @@
     b.inert = true;
   })();
 
-  // Guest login, logout, change password.
+  // Logout, change password.
   (function () {
-    var guestBtn = document.getElementById('guestBtn');
     var logoutBtn = document.getElementById('logoutBtn');
     var form = document.getElementById('changePwForm');
-    if (guestBtn) guestBtn.addEventListener('click', function () {
-      guestBtn.disabled = true;
-      setAuthStatus('訪客正在登入…');
-      api('/api/auth/guest', { method: 'POST', body: {} }).then(function (res) {
-        guestBtn.disabled = false;
-        if (!res.ok) { setAuthStatus(res.message || '訪客登入失敗，請稍後再試。'); return; }
-        authUser = res.user; accessToken = null;
-        syncProfileChrome();
-        toast('訪客模式：資料僅保留在此裝置。');
-      }).catch(function () {
-        guestBtn.disabled = false;
-        setAuthStatus('無法連接伺服器，請檢查網路後再試。');
-      });
-    });
     if (logoutBtn) logoutBtn.addEventListener('click', function () {
       logoutBtn.disabled = true;
       api('/api/auth/logout', { method: 'POST', body: {} }).then(function () {
@@ -974,7 +949,7 @@
     }
     window.__loadSettings = loadSettings;
     window.__acctChrome = function (user) {
-      var signedIn = !!(user && !user.guest);
+      var signedIn = !!user;
       if (profileForm) profileForm.hidden = !signedIn;
       if (actionsEl) actionsEl.hidden = !signedIn;
       if (deleteForm) deleteForm.hidden = !signedIn;
@@ -986,9 +961,7 @@
       if (curPw && curPw.parentElement)
         curPw.parentElement.hidden = signedIn && user.hasPassword === false;
       if (!signedIn) {
-        say(user && user.guest ?
-          '訪客模式沒有帳戶設定，註冊或登入後才可以管理。' :
-          '登入後可修改顯示名稱、管理第三方綁定與 Passkey。');
+        say('登入後可修改顯示名稱、管理第三方綁定與 Passkey。');
         if (linkedEl) linkedEl.innerHTML = '';
         if (keysEl) keysEl.innerHTML = '';
       } else {
@@ -1088,7 +1061,7 @@
           ready.join('、') + ' 登入可用；' +
             (providers.apple ? '' : 'Apple 尚未設定；') +
             'Kakao／NAVER 未提供。' :
-          '第三方登入尚未設定，目前可使用電子郵件、Passkey 或訪客登入。';
+          '第三方登入尚未設定，目前可使用電子郵件或 Passkey 登入。';
         if (providers.google) initGoogleSignIn(false);
         document.querySelectorAll('.u402-b[data-provider]').forEach(
           function (b) {
@@ -1123,7 +1096,7 @@
         return;
       }
       return api('/api/auth/me').then(function (me) {
-        if (me.ok && me.user && me.user.guest) {
+        if (me.ok && me.user) {
           authUser = me.user; syncProfileChrome();
         }
       });

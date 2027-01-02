@@ -1812,7 +1812,33 @@ export function createScene(canvas) {
     return best;
   }
 
-  function buildWorld(alignData, osmData) {
+  function decodeB64(b64, Type) {
+    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Type(bytes.buffer);
+  }
+  function govChunkMesh(chunk) {
+    try {
+      const posQ = decodeB64(chunk.positionsB64, Int16Array);
+      const norQ = decodeB64(chunk.normalsB64, Int8Array);
+      const colQ = decodeB64(chunk.colorsB64, Uint8Array);
+      const idx = decodeB64(chunk.indicesB64, Uint32Array);
+      const n = chunk.vertexCount;
+      if (posQ.length !== n * 3 || norQ.length !== n * 3 || colQ.length !== n * 3) return null;
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+      const origin = chunk.origin || [0, 0, 0];
+      for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) { const j = i * 3 + a; pos[j] = origin[a] + posQ[j] / 100; nor[j] = norQ[j] / 127; col[j] = colQ[j] / 255; }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const mesh = new THREE.Mesh(geo, vcMat);
+      mesh.frustumCulled = false;
+      return mesh;
+    } catch (err) { console.warn('gov3d chunk decode failed', err); return null; }
+  }
+  function buildWorld(alignData, osmData, govData) {
     alignment = L.alignmentIndex(alignData);
     osmRouteLengthM = alignment.lengthM;
     while (osmGroup.children.length) {
@@ -1831,6 +1857,9 @@ export function createScene(canvas) {
     // quality tier (detail layer is near-only / off on low, which
     // made bridge parapets/pillars pop in late).
     const bridgeParts = new Map();
+    const pilotParts = new Map(); // OSM fallback inside gov pilot range
+    const govRange = govData && Array.isArray(govData.chainageRange) ? govData.chainageRange : null;
+    const inGovRange = c => !!govRange && c >= govRange[0] && c <= govRange[1];
     const chunkCounts = new Map();
     const partsFor = (key, map) => {
       const m = map || chunkParts;
@@ -1840,6 +1869,7 @@ export function createScene(canvas) {
     const detailFor = key => partsFor(key, detailParts);
     const glowFor = key => partsFor(key, glowParts);
     const bridgeFor = key => partsFor(key, bridgeParts);
+    const pilotFor = key => partsFor(key, pilotParts);
     // Deterministic hash for lineside placement (stable per chainage).
     const hash01 = n => {
       let x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -2452,12 +2482,12 @@ export function createScene(canvas) {
       if (edgeDist < (nearStationB ? 7.2 : 2.6)) return;
       const elevOff = alignment.sample(
         Math.max(0, Math.min(alignment.lengthM, chainage))).elevY;
-      pushBox(partsFor(key), bw, hs, bd2,
+      pushBox(inGovRange(chainage) ? pilotFor(key) : partsFor(key), bw, hs, bd2,
         x, hs / 2 - 1.3 + elevOff, z, grey.getHex(), angle);
       // Recognisable building detail (detail layer, near only):
       // roof parapet slab, rooftop plant/water tank, ground-floor
       // shopfront band so a block reads as a building at a glance.
-      {
+      if (!inGovRange(chainage)) {
         const detailB = detailFor(key);
         const roofY = hs - 1.3 + elevOff;
         pushBox(detailB, bw + 0.24, 0.22, bd2 + 0.24, x, roofY + 0.1, z,
@@ -2477,7 +2507,7 @@ export function createScene(canvas) {
       }
       // Facade windows on both long faces: dark by day, a lit
       // subset in the night glow layer.
-      if (hs > 3 && bw > 1.4) {
+      if (!inGovRange(chainage) && hs > 3 && bw > 1.4) {
         const detail = detailFor(key);
         const glow = glowFor(key);
         const cosA = Math.cos(angle), sinA = Math.sin(angle);
@@ -2709,13 +2739,17 @@ export function createScene(canvas) {
 
     const glowMat = new THREE.MeshBasicMaterial({
       vertexColors: true, side: THREE.DoubleSide });
+    const govByKey = new Map();
+    if (govData && Array.isArray(govData.chunks)) govData.chunks.forEach(c => govByKey.set(c.key, c));
     const allKeys = new Set([...chunkParts.keys(), ...detailParts.keys(),
-      ...glowParts.keys(), ...bridgeParts.keys()]);
+      ...glowParts.keys(), ...bridgeParts.keys(), ...pilotParts.keys(), ...govByKey.keys()]);
     allKeys.forEach(key => {
       const mesh = mergedMesh(chunkParts.get(key) || [], vcMat);
       mesh.frustumCulled = false; // visibility governed by chunk streaming
       osmGroup.add(mesh);
-      let detailMesh = null, glowMesh = null, bridgeMesh = null;
+      let detailMesh = null, glowMesh = null, bridgeMesh = null, pilotMesh = null, govMesh = null;
+      if (pilotParts.has(key)) { pilotMesh = mergedMesh(pilotParts.get(key), vcMat); pilotMesh.frustumCulled = false; osmGroup.add(pilotMesh); }
+      if (govByKey.has(key)) { govMesh = govChunkMesh(govByKey.get(key)); if (govMesh) osmGroup.add(govMesh); }
       if (bridgeParts.has(key)) {
         bridgeMesh = mergedMesh(bridgeParts.get(key), vcMat);
         bridgeMesh.frustumCulled = false;
@@ -2731,7 +2765,7 @@ export function createScene(canvas) {
         glowMesh.frustumCulled = false;
         osmGroup.add(glowMesh);
       }
-      osmChunks.push({ mesh, detailMesh, glowMesh, bridgeMesh,
+      osmChunks.push({ mesh, detailMesh, glowMesh, bridgeMesh, pilotMesh, govMesh,
         centreM: (key + 0.5) * CHUNK_M,
         halfM: CHUNK_M / 2, instances: chunkCounts.get(key) || 0 });
     });
@@ -3205,6 +3239,9 @@ export function createScene(canvas) {
         c.centreM + c.halfM > chainageM - tier.osmBehindM &&
         c.centreM - c.halfM < chainageM + tier.osmAheadM;
       c.mesh.visible = inWindow;
+      const govOn = !!c.govMesh && qualityTier !== 'low';
+      if (c.govMesh) c.govMesh.visible = inWindow && govOn;
+      if (c.pilotMesh) c.pilotMesh.visible = inWindow && !govOn;
       // Detail/glow layers only near the train (perf): off on low
       // tier, lit windows/signals at night.
       const nearWindow =
@@ -3231,7 +3268,7 @@ export function createScene(canvas) {
     }
     if (routeDataCache[routeId]) {
       const cached = routeDataCache[routeId];
-      buildWorld(cached.align, cached.osm);
+      buildWorld(cached.align, cached.osm, cached.gov);
       osmActive = true;
       alignmentActive = true;
       osmGroup.visible = true;
@@ -3239,17 +3276,21 @@ export function createScene(canvas) {
       return;
     }
     try {
-      const [alignRes, osmRes] = await Promise.all([
+      const govPromise = routeId === 'eal-huh-tap'
+        ? fetch('data/gov3d-eal-huh-kot.json').then(r => r.ok ? r.json() : null).catch(() => null)
+        : Promise.resolve(null);
+      const [alignRes, osmRes, gov] = await Promise.all([
         fetch('data/align-' + routeId + '.json'),
-        fetch('data/osm-' + routeId + '.json')
+        fetch('data/osm-' + routeId + '.json'),
+        govPromise
       ]);
       if (!alignRes.ok) throw new Error('align HTTP ' + alignRes.status);
       if (!osmRes.ok) throw new Error('osm HTTP ' + osmRes.status);
       const align = await alignRes.json();
       const osm = await osmRes.json();
-      routeDataCache[routeId] = { align, osm };
+      routeDataCache[routeId] = { align, osm, gov };
       if (osmRouteId !== routeId) return;
-      buildWorld(align, osm);
+      buildWorld(align, osm, gov);
       osmActive = true;
       alignmentActive = true;
       osmGroup.visible = true;
@@ -4005,7 +4046,7 @@ export function createScene(canvas) {
       camera.updateProjectionMatrix();
     }
     carMeshes.forEach(cm => {
-      cm.group.visible = !isHaifeng();
+      cm.group.visible = true;
       cm.exterior.visible = loaded && !inside;
       if (cm.interior) {
         // Model interior drawn whenever it can be seen. On the
@@ -4095,10 +4136,10 @@ export function createScene(canvas) {
     proceduralInterior.forEach(m => { m.visible = !loaded; });
     // Procedural straps only for the fallback carriage; the model
     // carriage uses its own poles/straps exactly as authored.
-    strapMesh.visible = !loaded && !isHaifeng();
+    strapMesh.visible = !loaded;
     // The door LCDs supersede the procedural PIDS faces on the model;
     // leaving both put coplanar panels inside the carriage wall.
-    pidsFace.visible = pidsFaceFar.visible = !loaded && !isHaifeng();
+    pidsFace.visible = pidsFaceFar.visible = !loaded;
     resize();
   }
   new ResizeObserver(resize).observe(canvas);
@@ -4800,12 +4841,10 @@ export function createScene(canvas) {
       // (Absolute seatZ values drifted off the bays once the seat
       // chainage offset shifted the car transforms, putting the
       // camera inside a pillar.)
-      const seatCar = isHaifeng() ? 0 : seat.car === 'rear' ? 1 : 0;
-      const ct = isHaifeng() ? { x: 0, y: 0, z: 0, rotY: 0 }
-        : trainModelInfo.loaded ? carTransforms[seatCar]
+      const seatCar = seat.car === 'rear' ? 1 : 0;
+      const ct = trainModelInfo.loaded ? carTransforms[seatCar]
         : { x: 0, y: 0, z: 0, rotY: 0 };
-      const localZ = isHaifeng() ? 3.2
-        : trainModelInfo.loaded
+      const localZ = trainModelInfo.loaded
         ? (seat.type === 'door'
           ? (seat.car === 'rear' ? -1.0 : 1.0)
           : trainModelKey === 'hsr'
@@ -5117,7 +5156,7 @@ export function createScene(canvas) {
         reducedMotion };
     },
     getOsmInfo() {
-      return { active: osmActive, routeId: osmRouteId,
+      return { active: osmActive, routeId: osmRouteId, govChunks: osmChunks.filter(c => c.govMesh).length, govVisible: osmChunks.filter(c => c.govMesh && c.govMesh.visible).length,
         children: osmGroup.children.length, groupZ: osmGroup.position.z };
     },
     setRouteColor(color) {

@@ -34,7 +34,7 @@
     <div class="brand-mark" aria-hidden="true"><span></span></div>
     <div>
       <div class="brand-name">NEXT FOCUS</div>
-      <div class="brand-sub">下一站：專注 · <span id="buildVersion">v61</span></div>
+      <div class="brand-sub">下一站：專注 · <span id="buildVersion">v63</span></div>
     </div>
   </div>
   <div class="header-actions">
@@ -295,7 +295,7 @@
       </div>
       <div class="announce-bar" id="announceBar" hidden></div>
       <div class="stage-hint">拖曳 360 度旋轉視角</div>
-      <div class="osm-credit">© OpenStreetMap contributors；天橋：路政署官方數據；橋／隧道：OSM 標籤</div>
+      <div class="osm-credit">© OpenStreetMap contributors；紅磡至九龍塘模型：地政總署「3D Visualisation Map」（香港特區政府）；天橋：路政署</div>
       <div class="test-badge" id="testBadge" hidden>測試模式</div>
     </div>
   </section>
@@ -303,7 +303,7 @@
   <footer class="footer">
     <p>Next Focus 是獨立開發的專注工具，與香港鐵路有限公司無關，亦未獲其認可。路線及站名僅作識別用途。</p>
     <p>Next Focus is an independent focus app and is not affiliated with or endorsed by MTR Corporation.</p>
-    <p>窗外實景建築、道路及水體資料來自 OpenStreetMap（© OpenStreetMap contributors，ODbL 授權），建築高度在 OSM 無標籤時為估算。列車外觀、車廂內部模型及站內素材貼圖改編自 Minecraft Transit Railway（MIT License，Copyright © 2022 Jonathan Ho），已移除商標標誌；扶手吊環及報站顯示為原創補充。高鐵 CR450BF-0501 列車模型由 SanbrinaYao Work / GPTAstra_Addon 製作，以 CC BY-NC-SA 4.0 授權（非商業使用、保留署名），本網站免費非商業使用；該模型不屬本項目 MIT 授權範圍。政府 3D 數據為未來升級選項。</p>
+    <p>窗外實景建築、道路及水體資料來自 OpenStreetMap（© OpenStreetMap contributors，ODbL 授權），建築高度在 OSM 無標籤時為估算。列車外觀、車廂內部模型及站內素材貼圖改編自 Minecraft Transit Railway（MIT License，Copyright © 2022 Jonathan Ho），已移除商標標誌；扶手吊環及報站顯示為原創補充。高鐵 CR450BF-0501 列車模型由 SanbrinaYao Work / GPTAstra_Addon 製作，以 CC BY-NC-SA 4.0 授權（非商業使用、保留署名），本網站免費非商業使用；該模型不屬本項目 MIT 授權範圍。東鐵綫紅磡至九龍塘段建築模型：「3D Visualisation Map」，地政總署，香港特別行政區政府，取自 3d.map.gov.hk 及空間數據共享平台（portal.csdi.gov.hk），經本項目修改。政府擁有該數據的知識產權。</p>
     <p>Train exterior, carriage interior models and station textures adapted from Minecraft Transit Railway, MIT License, Copyright (c) 2022 Jonathan Ho. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to including the copyright notice and this permission notice in all copies or substantial portions of the Software. The Software is provided "as is", without warranty of any kind.</p>
   </footer>
 </main>
@@ -321,7 +321,6 @@
     <section class="account-sec" id="acctSession" aria-label="登入狀態">
       <p class="account-status" id="authStatus" role="status">正在檢查登入狀態…</p>
       <div class="auth-actions">
-        <button type="button" class="auth-btn" id="guestBtn">訪客登入（資料僅保留在本機）</button>
         <button type="button" class="auth-btn danger" id="logoutBtn" hidden>登出</button>
       </div>
       <form class="auth-change" id="changePwForm" novalidate hidden>
@@ -443,7 +442,7 @@
       <h3>說明</h3>
       <ul class="account-help">
         <li>帳戶：密碼以 PBKDF2 雜湊儲存；登入憑證使用 HttpOnly cookie，登入嘗試設有次數限制。</li>
-        <li>同步內容：車票餘額、已解鎖路線、專注紀錄與設定。訪客登入不同步，資料僅保留在本機。</li>
+        <li>同步內容：車票餘額、已解鎖路線、專注紀錄與設定。未登入時資料僅保留在本機，不會同步。</li>
         <li>第三方登入：Google 使用 Google Identity Services 登入；Apple 未設定時，按鈕將如實說明。使用 Passkey 登入後，可在設定中加入。</li>
         <li>忘記密碼：電子郵件重設尚未設定，請妥善保存密碼；登入後可在上方更改密碼。</li>
       </ul>

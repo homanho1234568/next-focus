@@ -11,7 +11,7 @@
   修正，錯誤時指數退避至最多 2 分鐘，請求永不重疊），真車不能暫停，延誤會
   延長行程，完成得 2 車票；
   列車消失/受阻會顯示轉乘或轉經典計時選項，不會假裝到站
-- 帳戶系統（v48）：電郵註冊／登入、訪客登入、Passkey（WebAuthn）註冊／登入、帳戶設定（顯示名稱、第三方綁定、Passkey 管理、登出所有裝置、刪除帳戶）；登入後車票、解鎖、紀錄、設定經 Worker + D1 跨裝置同步，未登入／訪客只存 localStorage
+- 帳戶系統（v48）：電郵註冊／登入、Passkey（WebAuthn）註冊／登入、帳戶設定（顯示名稱、第三方綁定、Passkey 管理、登出所有裝置、刪除帳戶）；登入後車票、解鎖、紀錄、設定經 Worker + D1 跨裝置同步，未登入只存 localStorage
 - 第三方登入：Google 已用 Google Identity Services（GIS）ID token 流程啟用（公開 client ID、毋須 client secret，Worker 驗證 aud／iss／exp／nonce／簽名）；Apple OAuth 未設定時介面如實講明，唔會假裝登入。電郵重設密碼尚未設定
 - 安全：PBKDF2 密碼雜湊、HttpOnly 輪換 refresh token、登入 rate limit、同步 API auth guard、Google GIS id_token JWKS 驗證（aud 必須等於公開 client ID）同一次性 nonce、Passkey challenge 一次性過期
 
@@ -100,10 +100,13 @@ Dashboard 嘅 Worker `next-focus-auth` Settings → Variables and Secrets
 道路及水體/海岸線一併打包。銅鑼灣站座標用 OSM 地區中心點
 （站體本身無 name:en 節點），該站 chainage 略近似。
 
-## 政府 3D 數據（未來升級）
+## 政府 3D 數據（紅磡至九龍塘試點）
 
-地政總署 3D Visualisation Map 串流 API 為 Cesium 3D Tiles，API key 要電郵
-3dmap@landsd.gov.hk 申請，未取得，故本版用 OpenStreetMap，唔會冒充政府數據。
+東鐵綫紅磡至九龍塘段（走線 380 米範圍）建築模型：「3D Visualisation Map」，
+地政總署，香港特別行政區政府，取自 3d.map.gov.hk 及空間數據共享平台
+（portal.csdi.gov.hk），經本項目修改。政府擁有該數據的知識產權。
+數據經離線預處理合併至現有 300 米分塊；載入失敗或低畫質時自動回退
+OpenStreetMap 建築。其餘路段仍使用 OpenStreetMap。
 
 ## 音效、座位、月台與高架修正（2026-12-23）
 
